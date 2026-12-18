@@ -1,0 +1,9 @@
+# Core offline inference dependencies (required)
+torch>=2.1.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# Real-robot camera & AgileX PiPER SDK dependencies (install on robot PC)
+opencv-python>=4.8.0
+pyrealsense2>=2.54.0
+piper_sdk>=0.2.0

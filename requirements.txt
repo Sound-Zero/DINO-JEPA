@@ -1,0 +1,14 @@
+# Core model training & inference
+torch>=2.1.0
+numpy>=1.24.0
+scipy>=1.11.0
+Pillow>=10.0.0
+matplotlib>=3.8.0
+scikit-learn>=1.3.0
+imageio>=2.34.0
+imageio-ffmpeg>=0.4.9
+
+# Real-robot deployment (optional; install on robot host)
+# opencv-python>=4.8.0
+# pyrealsense2>=2.54.0
+# piper_sdk>=0.2.0

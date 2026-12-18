@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Internal notes / private manuals (never commit)
+*实验手册*
+*manual_private*
+
+# Large training datasets, checkpoints & logs (distribute weights via GitHub Releases)
+outputs/dataset/
+outputs/checkpoints*/
+weights/*.pt
+weights/*.pth
+*.npy
+*.npz
+real_logs/
+camera_snapshots/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
