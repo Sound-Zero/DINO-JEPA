@@ -12,8 +12,13 @@ __pycache__/
 # Large training datasets, checkpoints & logs (distribute weights via GitHub Releases)
 outputs/dataset/
 outputs/checkpoints*/
+adroit/outputs/
+adroit/env/_gl/
 weights/*.pt
 weights/*.pth
+*.pt
+*.pth
+*.dll
 *.npy
 *.npz
 real_logs/

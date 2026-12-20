@@ -1,0 +1,247 @@
+{
+  "checkpoint": "adroit/outputs/checkpoints/stage1_best.pt",
+  "checkpoint_step": 3000,
+  "split": "val",
+  "ode_steps": 8,
+  "wall_seconds": 8.79,
+  "buckets": {
+    "reach_init": {
+      "num_samples": 32,
+      "num_unique_episodes": 22,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "wrist_l2": 0.17381492257118225,
+        "finger_l2": 1.1525224447250366,
+        "overall_l2": 1.1683695316314697,
+        "overall_mae": 0.14954030513763428,
+        "first4_mae": 0.15937379002571106
+      },
+      "TopSens": {
+        "overall_l2": 0.39460885524749756,
+        "wrist_l2": 0.12480705231428146,
+        "finger_l2": 0.37085235118865967,
+        "overall_mae": 0.051623642444610596,
+        "wrist_mae": 0.036624617874622345,
+        "finger_mae": 0.05537340044975281,
+        "max_abs": 1.2813711166381836
+      },
+      "WristSens": {
+        "overall_l2": 0.5154208540916443,
+        "wrist_l2": 0.14005085825920105,
+        "finger_l2": 0.4903765916824341,
+        "overall_mae": 0.0657634511590004,
+        "wrist_mae": 0.040130846202373505,
+        "finger_mae": 0.07217159867286682,
+        "max_abs": 1.453614592552185
+      },
+      "VisSens": {
+        "overall_l2": 0.7641687393188477,
+        "wrist_l2": 0.23907077312469482,
+        "finger_l2": 0.7176017761230469,
+        "overall_mae": 0.09932795912027359,
+        "wrist_mae": 0.06893498450517654,
+        "finger_mae": 0.10692618787288666,
+        "max_abs": 1.6919262409210205
+      },
+      "PropSens": {
+        "overall_l2": 0.14074024558067322,
+        "wrist_l2": 0.02678399346768856,
+        "finger_l2": 0.1375097632408142,
+        "overall_mae": 0.01825357787311077,
+        "wrist_mae": 0.008153080940246582,
+        "finger_mae": 0.020778702571988106,
+        "max_abs": 0.4010655879974365
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "wrist_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "wrist_mae": 0.0,
+        "finger_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_l2_ratio": 5.429639092684552,
+      "vis_to_prop_mae_ratio": 5.441561090694059,
+      "vel_isolated_exact": true
+    },
+    "pregrasp_contact": {
+      "num_samples": 32,
+      "num_unique_episodes": 22,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "wrist_l2": 0.2214752435684204,
+        "finger_l2": 1.237845540046692,
+        "overall_l2": 1.261580228805542,
+        "overall_mae": 0.1674993336200714,
+        "first4_mae": 0.16113148629665375
+      },
+      "TopSens": {
+        "overall_l2": 0.5707733631134033,
+        "wrist_l2": 0.21691259741783142,
+        "finger_l2": 0.5204281806945801,
+        "overall_mae": 0.07790951430797577,
+        "wrist_mae": 0.06506826728582382,
+        "finger_mae": 0.08111982047557831,
+        "max_abs": 0.7992871403694153
+      },
+      "WristSens": {
+        "overall_l2": 0.7634238004684448,
+        "wrist_l2": 0.20683176815509796,
+        "finger_l2": 0.7255858182907104,
+        "overall_mae": 0.10566193610429764,
+        "wrist_mae": 0.06701233237981796,
+        "finger_mae": 0.11532434076070786,
+        "max_abs": 1.4931038618087769
+      },
+      "VisSens": {
+        "overall_l2": 1.1764518022537231,
+        "wrist_l2": 0.356923371553421,
+        "finger_l2": 1.1048911809921265,
+        "overall_mae": 0.1645221710205078,
+        "wrist_mae": 0.1142183467745781,
+        "finger_mae": 0.1770981252193451,
+        "max_abs": 1.7246532440185547
+      },
+      "PropSens": {
+        "overall_l2": 0.41673725843429565,
+        "wrist_l2": 0.09187910705804825,
+        "finger_l2": 0.4029562473297119,
+        "overall_mae": 0.056436654180288315,
+        "wrist_mae": 0.029200688004493713,
+        "finger_mae": 0.06324564665555954,
+        "max_abs": 1.0643608570098877
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "wrist_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "wrist_mae": 0.0,
+        "finger_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_l2_ratio": 2.823006051039727,
+      "vis_to_prop_mae_ratio": 2.915165213283863,
+      "vel_isolated_exact": true
+    },
+    "transport_relocate": {
+      "num_samples": 32,
+      "num_unique_episodes": 22,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "wrist_l2": 0.19879570603370667,
+        "finger_l2": 1.2294918298721313,
+        "overall_l2": 1.2483608722686768,
+        "overall_mae": 0.16538597643375397,
+        "first4_mae": 0.15954606235027313
+      },
+      "TopSens": {
+        "overall_l2": 0.41361796855926514,
+        "wrist_l2": 0.12819316983222961,
+        "finger_l2": 0.3910255432128906,
+        "overall_mae": 0.05535821244120598,
+        "wrist_mae": 0.04170139878988266,
+        "finger_mae": 0.058772411197423935,
+        "max_abs": 0.577281653881073
+      },
+      "WristSens": {
+        "overall_l2": 0.36557716131210327,
+        "wrist_l2": 0.1032106876373291,
+        "finger_l2": 0.34744617342948914,
+        "overall_mae": 0.048275332897901535,
+        "wrist_mae": 0.03047785721719265,
+        "finger_mae": 0.05272470414638519,
+        "max_abs": 0.4365835189819336
+      },
+      "VisSens": {
+        "overall_l2": 0.5873148441314697,
+        "wrist_l2": 0.20039725303649902,
+        "finger_l2": 0.548317015171051,
+        "overall_mae": 0.0789714902639389,
+        "wrist_mae": 0.06330770254135132,
+        "finger_mae": 0.0828874334692955,
+        "max_abs": 0.669173002243042
+      },
+      "PropSens": {
+        "overall_l2": 0.550544261932373,
+        "wrist_l2": 0.10495197027921677,
+        "finger_l2": 0.5385849475860596,
+        "overall_mae": 0.07330383360385895,
+        "wrist_mae": 0.03339250385761261,
+        "finger_mae": 0.08328165858983994,
+        "max_abs": 0.46246570348739624
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "wrist_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "wrist_mae": 0.0,
+        "finger_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_l2_ratio": 1.0667895112920338,
+      "vis_to_prop_mae_ratio": 1.0773173295507097,
+      "vel_isolated_exact": true
+    }
+  },
+  "overall": {
+    "num_samples": 96,
+    "gt_error": {
+      "wrist_l2": 0.19802862405776978,
+      "finger_l2": 1.2066199382146199,
+      "overall_l2": 1.2261035442352295,
+      "overall_mae": 0.16080853839715323,
+      "first4_mae": 0.1600171128908793
+    },
+    "TopSens": {
+      "overall_l2": 0.45966672897338867,
+      "wrist_l2": 0.1566376065214475,
+      "finger_l2": 0.42743535836537677,
+      "overall_mae": 0.06163045639793078,
+      "wrist_mae": 0.04779809465010961,
+      "finger_mae": 0.06508854404091835,
+      "max_abs": 1.2813711166381836
+    },
+    "WristSens": {
+      "overall_l2": 0.5481406052907308,
+      "wrist_l2": 0.15003110468387604,
+      "finger_l2": 0.5211361944675446,
+      "overall_mae": 0.07323357338706653,
+      "wrist_mae": 0.04587367859979471,
+      "finger_mae": 0.08007354785998662,
+      "max_abs": 1.4931038618087769
+    },
+    "VisSens": {
+      "overall_l2": 0.8426451285680135,
+      "wrist_l2": 0.26546379923820496,
+      "finger_l2": 0.7902699907620748,
+      "overall_mae": 0.1142738734682401,
+      "wrist_mae": 0.08215367794036865,
+      "finger_mae": 0.12230391552050908,
+      "max_abs": 1.7246532440185547
+    },
+    "PropSens": {
+      "overall_l2": 0.36934058864911395,
+      "wrist_l2": 0.07453835693498452,
+      "finger_l2": 0.3596836527188619,
+      "overall_mae": 0.049331355219086014,
+      "wrist_mae": 0.023582090934117634,
+      "finger_mae": 0.055768669272462525,
+      "max_abs": 1.0643608570098877
+    },
+    "VelSens": {
+      "overall_l2": 0.0,
+      "wrist_l2": 0.0,
+      "finger_l2": 0.0,
+      "overall_mae": 0.0,
+      "wrist_mae": 0.0,
+      "finger_mae": 0.0,
+      "max_abs": 0.0
+    },
+    "vis_to_prop_l2_ratio": 2.2814853131903,
+    "vis_to_prop_mae_ratio": 2.3164551827278443,
+    "vel_isolated_exact": true
+  }
+}

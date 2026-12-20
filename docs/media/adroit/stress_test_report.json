@@ -1,0 +1,46 @@
+{
+  "empty_hand_audit": {
+    "n_decoys_tested": 10,
+    "empty_hand_vis_value": 0.1110107421875,
+    "empty_hand_full_value": 0.0878173828125,
+    "empty_hand_vis_fail": 1.0,
+    "empty_hand_p_grasped": 2.530105412006378e-05
+  },
+  "verify_50_seed_dr10_mpc": {
+    "n_episodes": 50,
+    "sr": 0.98,
+    "reach": 1.0,
+    "lift": 0.98,
+    "drop": 0.0,
+    "final_cm": 5.270259313285351,
+    "min_cm": 5.075310431420803,
+    "mean_table_pen_mm": 6.555433566833365,
+    "override_rate": 0.0653950953678474
+  },
+  "hard_ood_l3_policy": {
+    "n_episodes": 30,
+    "sr": 0.43333333333333335,
+    "reach": 0.9,
+    "lift": 0.6666666666666666,
+    "drop": 0.23333333333333334,
+    "final_cm": 38.01381296167771,
+    "min_cm": 14.187912158668041,
+    "mean_table_pen_mm": 6.0002538549824305,
+    "override_rate": 0.0
+  },
+  "hard_ood_l3_mpc": {
+    "n_episodes": 30,
+    "sr": 0.43333333333333335,
+    "reach": 0.9,
+    "lift": 0.6666666666666666,
+    "drop": 0.23333333333333334,
+    "final_cm": 36.61233085518082,
+    "min_cm": 14.26088547334075,
+    "mean_table_pen_mm": 5.015324277741535,
+    "override_rate": 0.2418426103646833
+  },
+  "hard_ood_mpc_delta_sr": 0.0,
+  "hard_ood_rescued": 0,
+  "hard_ood_regressed": 0,
+  "wall_seconds": 514.0
+}

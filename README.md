@@ -1,13 +1,18 @@
 # PiPER-DINO-JEPA
 
-**A 45M-Parameter Pure-Transformer JEPA World-Action Model for 6-DOF Robotic Grasping & Conditional 180° Flipping (Isaac Sim 4.5 RTX PBR + Real AgileX PiPER)**
+**A ~45M-Parameter Pure-Transformer JEPA World-Action Model for 6-DOF Robotic Grasping & Conditional 180° Flipping (Isaac Sim 4.5 RTX PBR + Real AgileX PiPER) — Extended to 30-DoF Dexterous Shadow Hand Manipulation (`AdroitHandRelocate-v1`, 98.0% on 50 Unseen Visual-DR Seeds)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-green.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![Isaac Sim 4.5](https://img.shields.io/badge/Isaac%20Sim-4.5%20RTX-76b900.svg)](https://developer.nvidia.com/isaac-sim)
+[![MuJoCo 4.2](https://img.shields.io/badge/MuJoCo-Adroit%2030--DoF-0077b6.svg)](adroit/README.md)
 
-**PiPER-DINO-JEPA** is an end-to-end **Joint-Embedding Predictive Architecture (JEPA)** embodied control framework trained in **NVIDIA Isaac Sim 4.5 RTX PBR + 240 Hz PhysX TGS** (real frictional grasping, zero constraint cheating) and deployed on a physical **AgileX PiPER 6-DOF arm + Dual Intel RealSense D435** setup.
+**PiPER-DINO-JEPA** is an end-to-end **Joint-Embedding Predictive Architecture (JEPA)** embodied control framework trained in **NVIDIA Isaac Sim 4.5 RTX PBR + 240 Hz PhysX TGS** (real frictional grasping, zero constraint cheating), deployed on a physical **AgileX PiPER 6-DOF arm + Dual Intel RealSense D435** setup, and validated on **30-DoF multi-fingered dexterous manipulation** (`AdroitHandRelocate-v1` Shadow Hand in MuJoCo).
+
+## Architecture Overview (`PiPER-DINO-JEPA v5`, 44.95M)
+
+![PiPER-DINO-JEPA v5 Architecture](docs/media/piper_dino_jepa_v5_architecture.svg)
 
 Given dual-view RGB images (Overhead + Wrist) and 22D robot proprioception, the model autonomously determines whether an asymmetric industrial bracket starts coated-side-UP (`+Z`) or uncoated-side-UP (`-Z`), grasps a `9.9 mm` side snap (`B4-R`) without touching the coated surface, executes a singularity-free **mid-air 180° flip** when needed, and places the part coated-side-UP in the target zone.
 
@@ -64,6 +69,34 @@ Evaluated on `PiPER-DINO-JEPA v5` (`stage2_best.pt`, `44.95M` params) in **Isaac
 
 ---
 
+## 30-DoF Dexterous Hand Validation (`AdroitHandRelocate-v1` Shadow Hand)
+
+To test whether the exact same `DINO-JEPA v5` architectural principles scale from a `7-DoF` parallel-jaw manipulator to a high-DOF **30-DoF multi-fingered Shadow Hand** (`6-DoF` wrist + `24-DoF` articulated fingers), we ported the full stack into [`adroit/`](adroit/README.md) with zero architectural hacks (`45.17M` params, `63D` anti-cheat proprio split into `33D` static pose + `30D` velocity, `84°` stereo MuJoCo cameras, and live-physics empty-hand decoy inoculation).
+
+Trained **offline in Stage 1 only** (`3,000` steps / ~33 min on a single 20 GB GPU from `180` real-physics expert + `50` failure/decoy trajectories):
+
+| Adroit 30-DoF Benchmark Suite (Unseen Seeds) | Episodes | Closed-Loop SR | Reach / Lift | Mean Final Dist | Drop Rate | Replan Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`policy_only_clean`** (`K=1`, `DR=0.0`) | 20 | **95.0%** | 100% / 100% | **4.8 cm** | 5.0% | 127.7 ms |
+| **`jepa_mpc_clean`** (`K=20`, `DR=0.0`) | 20 | **95.0%** | 100% / 100% | **4.8 cm** | 5.0% | 197.3 ms |
+| **`policy_only_dr`** (`K=1`, `Visual DR=1.0`) | 20 | **100.0%** | 100% / 100% | **4.6 cm** | **0.0%** | 128.3 ms |
+| **`jepa_mpc_dr`** (`K=20`, `Visual DR=1.0`) | 20 | **100.0%** | 100% / 100% | **4.5 cm** | **0.0%** | 193.0 ms |
+| **50-Seed Visual DR=1.0 Verification (`JEPA-MPC`)** | **50** | **98.0% (49/50)** | — / 98.0% | **5.27 cm** | **0.0%** | — |
+| **L3 5-Way Hard OOD Stress** (`DR=1.5`, `1.5×` mass, `0.55×` friction, `4.5 cm` mid-push, `0.08` noise) | 30 | **43.3%** | — / 66.7% | 36.61 cm | 23.3% | Ovr 24.2% |
+
+- **10-Second Causal-Confusion Probe**: Visual sensitivity dominates proprioception by **`5.43×`** at initial reach (`t=0..5`) and **`2.82×`** during pre-grasp finger servoing (`t=15..40`), with exact **`VelSens = 0.00000`** (`max_abs = 0.00e+00`) and **`10.1 mm`** pure-visual relative 3D localization (`99.2%` ball-in-hand accuracy).
+- **Empty-Hand Anti-Reward-Hacking Audit**: Forcing an empty hand directly into the green target sphere (`10/10` decoys) yields **`vis_V = 0.111`**, **`vis_Fail = 1.000`**, and **`P(grasped) = 0.000`** (vs `V = 0.99` when holding the ball).
+
+![Adroit 30-DoF Benchmark](docs/media/adroit/stage1_benchmark.png)
+
+![Adroit 30-DoF Visual-DR Rollout](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.png)
+
+> Full 3-panel MuJoCo MP4 demos (`3D Overview | Global View | Side Close-Up + Live 30-DoF JEPA HUD`) and full JSON reports are in [`docs/media/adroit/`](docs/media/adroit/):
+> - [`jepa_mpc_clean_ep0_s50000_PASS.mp4`](docs/media/adroit/jepa_mpc_clean_ep0_s50000_PASS.mp4)
+> - [`jepa_mpc_dr_ep1_s50017_PASS.mp4`](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4)
+
+---
+
 ## Repository Structure
 
 ```text
@@ -98,10 +131,21 @@ DINO-JEPA/
 │   ├── run_real_piper.py            # CLI real-robot runner (--dry-run & live modes)
 │   ├── verify_package.py            # Offline GPU verification & latency benchmark
 │   └── README_DEPLOY_ZH.md          # Detailed Chinese real-robot deployment guide
+├── adroit/                          # 30-DoF Shadow Hand (AdroitHandRelocate-v1) extension
+│   ├── configs/config.py            # 30-DoF Model / Env / MPC / Train configuration
+│   ├── env/adroit_dualview_env.py   # Headless dual-view stereo MuJoCo wrapper + Visual DR
+│   ├── data/                        # Minari D4RL replay collector + zero-copy memmap dataset
+│   ├── models/                      # 45.17M 30-DoF AdroitDINOJEPA, losses, MPC & CUDA unit tests
+│   ├── train/                       # Stage 1 offline JEPA + Stage 2 online RL finetuning
+│   ├── eval/                        # 10s sensitivity probe, 4-suite evaluator & L3 OOD stress test
+│   ├── requirements_adroit.txt      # MuJoCo / gymnasium-robotics / minari requirements
+│   └── README.md                    # Standalone Adroit 30-DoF reproduction guide
 ├── assets/
 │   ├── build_assets.py              # Workpiece URDF/collision-box & tabletop texture builder
 │   └── piper_description.urdf       # AgileX PiPER kinematics URDF
-└── docs/media/                      # Verified benchmark plots, storyboards & RTX MP4 demos
+└── docs/media/                      # Architecture SVG, benchmark plots, storyboards & MP4 demos
+    ├── piper_dino_jepa_v5_architecture.svg
+    └── adroit/                      # 30-DoF Shadow Hand curves, storyboards, JSONs & MP4s
 ```
 
 ---

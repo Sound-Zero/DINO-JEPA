@@ -1,0 +1,596 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1040" width="1640" height="1040" role="img" aria-labelledby="title desc">
+  <title id="title">PiPER-DINO-JEPA v5 (44.95M) 模型架构流程图</title>
+  <desc id="desc">PiPER-DINO-JEPA v5 纯 Transformer 具身世界-动作模型完整架构图，包含 DINOv2-S/14 双目视觉主干、7x7 无损 Swin 拼接与 14x14 Spatial-Softmax 瓶颈、102 Token 潜空间隔离墙、多尺度 EMA-JEPA 预测器、抗抄近路 Flow-Matching DiT 策略、双分支纯视觉 Critic 与安全门控 MPC 闭环。</desc>
+
+  <defs>
+    <!-- Engineering Graph Paper Background Pattern -->
+    <pattern id="minorGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#dbe7f5" stroke-width="0.7" opacity="0.55" />
+    </pattern>
+    <pattern id="majorGrid" width="96" height="96" patternUnits="userSpaceOnUse">
+      <rect width="96" height="96" fill="url(#minorGrid)" />
+      <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#c7d8ee" stroke-width="1" opacity="0.65" />
+    </pattern>
+
+    <!-- Soft Card Shadow -->
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.06" />
+    </filter>
+
+    <!-- Arrowhead Markers -->
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#2563eb" />
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669" />
+    </marker>
+    <marker id="arrOrange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#ea580c" />
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#7c3aed" />
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#64748b" />
+    </marker>
+
+    <!-- Gradients -->
+    <linearGradient id="headerAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="55%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="mpcBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5" />
+      <stop offset="100%" stop-color="#f8fffe" />
+    </linearGradient>
+    <linearGradient id="policyBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f5f3ff" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+  </defs>
+
+  <style>
+    text {
+      font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .mono {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SF Mono", monospace;
+    }
+    .col-hdr {
+      font-size: 13px;
+      font-weight: 800;
+      fill: #475569;
+      letter-spacing: 0.04em;
+    }
+    .box-title {
+      font-size: 15px;
+      font-weight: 800;
+      fill: #0f172a;
+    }
+    .box-sub {
+      font-size: 12px;
+      font-weight: 600;
+      fill: #475569;
+    }
+    .detail {
+      font-size: 12px;
+      font-weight: 500;
+      fill: #334155;
+    }
+    .pill-txt {
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .wire-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      paint-order: stroke;
+      stroke: #fafcfe;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <!-- Background Paper + Grid -->
+  <rect width="1640" height="1040" fill="#fafcfe" />
+  <rect width="1640" height="1040" fill="url(#majorGrid)" />
+
+  <!-- ====================================================================== -->
+  <!-- TOP HEADER BAR                                                         -->
+  <!-- ====================================================================== -->
+  <rect x="0" y="0" width="1640" height="72" fill="#ffffff" fill-opacity="0.95" />
+  <rect x="0" y="70" width="1640" height="3" fill="url(#headerAccent)" />
+
+  <text x="28" y="34" font-size="22" font-weight="900" fill="#0f172a" class="mono">PiPER-DINO-JEPA v5</text>
+  <rect x="272" y="14" width="246" height="26" rx="13" fill="#eff6ff" stroke="#93c5fd" stroke-width="1" />
+  <text x="395" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8" class="mono">44.95M Pure-Transformer WAM</text>
+  <text x="28" y="56" font-size="12.5" font-weight="600" fill="#64748b">双目视觉主干 · 102 Token 结构化潜空间 · 防抄近路 Flow-Matching DiT · 多尺度 EMA-JEPA · 安全门控 MPC（全 DR 80.0%）</text>
+
+  <!-- Top Right Legend -->
+  <g transform="translate(908, 22)">
+    <rect x="0" y="0" width="136" height="28" rx="8" fill="#eff6ff" stroke="#bfdbfe" />
+    <circle cx="14" cy="14" r="5" fill="#2563eb" />
+    <text x="26" y="18" class="pill-txt" fill="#1e40af">视觉 / JEPA 主干</text>
+
+    <rect x="146" y="0" width="142" height="28" rx="8" fill="#ecfdf5" stroke="#a7f3d0" />
+    <circle cx="160" cy="14" r="5" fill="#059669" />
+    <text x="172" y="18" class="pill-txt" fill="#065f46">纯视觉隔离 / MPC</text>
+
+    <rect x="298" y="0" width="146" height="28" rx="8" fill="#fff7ed" stroke="#fed7aa" />
+    <circle cx="312" cy="14" r="5" fill="#ea580c" />
+    <text x="324" y="18" class="pill-txt" fill="#9a3412">本体拆分 / 隔离墙</text>
+
+    <rect x="454" y="0" width="124" height="28" rx="8" fill="#f5f3ff" stroke="#ddd6fe" />
+    <circle cx="468" cy="14" r="5" fill="#7c3aed" />
+    <text x="480" y="18" class="pill-txt" fill="#5b21b6">策略头 DiT</text>
+
+    <rect x="588" y="0" width="118" height="28" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3" />
+    <text x="647" y="18" text-anchor="middle" class="pill-txt" fill="#475569">虚线 = 仅训练期</text>
+  </g>
+
+  <!-- Column Section Headers -->
+  <text x="28" y="98" class="col-hdr">① 多模态输入（10 Hz, T_ctx = 3）</text>
+  <text x="296" y="98" class="col-hdr">② 视觉主干 &amp; 无损空间瓶颈（零 BN）</text>
+  <text x="684" y="98" class="col-hdr">③ 潜空间 Z_t (102×256)</text>
+  <text x="928" y="98" class="col-hdr">④ 四大纯 Transformer 下游模块 &amp; 安全门控闭环控制</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 1: MULTIMODAL INPUTS (x = 28..252)                              -->
+  <!-- ====================================================================== -->
+  <!-- 1A: Overhead RGB -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="114" width="222" height="96" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6" />
+    <rect x="28" y="114" width="222" height="28" rx="12" fill="#eff6ff" />
+    <rect x="28" y="130" width="222" height="12" fill="#eff6ff" />
+    <text x="42" y="133" font-size="13" font-weight="800" fill="#1d4ed8">顶视相机 Overhead RGB</text>
+    <text x="42" y="160" class="detail mono">192×192×3 → 196×196×3</text>
+    <text x="42" y="180" class="detail">全局桌面定位 · 绿区目标</text>
+    <text x="42" y="198" font-size="11.5" font-weight="700" fill="#059669">max_shift_top = 0（零假位移）</text>
+  </g>
+
+  <!-- 1B: Wrist RGB -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="228" width="222" height="96" rx="12" fill="#ffffff" stroke="#67e8f9" stroke-width="1.6" />
+    <rect x="28" y="228" width="222" height="28" rx="12" fill="#ecfeff" />
+    <rect x="28" y="244" width="222" height="12" fill="#ecfeff" />
+    <text x="42" y="247" font-size="13" font-weight="800" fill="#0e7490">腕视相机 Wrist RGB</text>
+    <text x="42" y="274" class="detail mono">192×192×3 → 196×196×3</text>
+    <text x="42" y="294" class="detail">近距视觉伺服 · 9.9mm 卡扣</text>
+    <text x="42" y="312" font-size="11.5" font-weight="700" fill="#0e7490">辨识灰色毛毡(+Z) / 加强筋(-Z)</text>
+  </g>
+
+  <!-- Context Timeline Note -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="348" width="222" height="196" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text x="42" y="372" font-size="13.5" font-weight="800" fill="#0f172a">10 Hz 滑动上下文队列</text>
+    <text x="42" y="394" font-size="11.5" font-weight="700" class="mono" fill="#2563eb">z_buf = [Z(t-2), Z(t-1), Z(t)]</text>
+    <line x1="42" y1="406" x2="236" y2="406" stroke="#e2e8f0" />
+    <text x="42" y="426" class="detail">• 控制步频：10 Hz (每步 0.1s)</text>
+    <text x="42" y="446" class="detail">• 物理仿真：240 Hz PhysX TGS</text>
+    <text x="42" y="466" class="detail">• 即使 exec_stride=8 执行期间</text>
+    <text x="42" y="484" class="detail">  仍每 0.1s 调用 observe()</text>
+    <text x="42" y="502" class="detail">  保证 3 帧连续上下文零断档</text>
+    <rect x="42" y="512" width="194" height="22" rx="6" fill="#eff6ff" />
+    <text x="139" y="527" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8" class="mono">D=256 · T_ctx=3 · Chunk=16</text>
+  </g>
+
+  <!-- 1C: Static Pose (16D) -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="594" width="222" height="114" rx="12" fill="#fffaf5" stroke="#fdba74" stroke-width="1.6" />
+    <rect x="28" y="594" width="222" height="28" rx="12" fill="#ffedd5" />
+    <rect x="28" y="610" width="222" height="12" fill="#ffedd5" />
+    <text x="42" y="613" font-size="13" font-weight="800" fill="#c2410c">静态本体 prop_static (16D)</text>
+    <text x="42" y="640" font-size="11.5" class="mono" fill="#334155">q[0:6] + grip[12] + tcp[13:16]</text>
+    <text x="42" y="659" font-size="11.5" class="mono" fill="#334155">+ tcp_rot6d[16:22]</text>
+    <text x="42" y="681" font-size="11.5" font-weight="700" fill="#ea580c">物理拆分：严禁混入关节速度！</text>
+    <text x="42" y="698" font-size="11.5" font-weight="600" fill="#64748b">来自 22D 本体状态切片</text>
+  </g>
+
+  <!-- 1D: Velocity (6D) -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="728" width="222" height="106" rx="12" fill="#fff7ed" stroke="#fb923c" stroke-width="1.6" />
+    <rect x="28" y="728" width="222" height="28" rx="12" fill="#fed7aa" />
+    <rect x="28" y="744" width="222" height="12" fill="#fed7aa" />
+    <text x="42" y="747" font-size="13" font-weight="800" fill="#9a3412">关节速度 prop_vel (6D)</text>
+    <text x="42" y="774" class="detail mono">qd[6:12]  (6-DOF 关节角速度)</text>
+    <text x="42" y="796" class="detail">✓ 供给 JEPA 世界模型保动力学</text>
+    <text x="42" y="816" font-size="11.5" font-weight="700" fill="#dc2626">✕ 严禁流入策略头（防抄近路）</text>
+  </g>
+
+  <!-- 1E: Hardware / Deployment Tag -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="866" width="222" height="140" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+    <text x="42" y="890" font-size="13.5" font-weight="800" fill="#0f172a">真机 &amp; 仿真统一接口</text>
+    <text x="42" y="914" class="detail">• 机械臂：6 轴松灵 PiPER</text>
+    <text x="42" y="934" class="detail">• 相机：双目 RealSense D435</text>
+    <text x="42" y="954" class="detail">• 离线包：180 MB (含本地 DINO)</text>
+    <text x="42" y="974" class="detail">• RTX 4090 实测 MPC 重规划：</text>
+    <text x="42" y="994" font-size="13" font-weight="800" fill="#059669" class="mono">95 ~ 140 ms / 0.8s chunk</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 2: VISUAL BACKBONE & SPATIAL BOTTLENECK (x = 296..636)          -->
+  <!-- ====================================================================== -->
+  <!-- 2A: Shared DINOv2-S/14 Backbone -->
+  <g filter="url(#cardShadow)">
+    <rect x="296" y="114" width="340" height="172" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="1.8" />
+    <rect x="296" y="114" width="340" height="32" rx="14" fill="#eff6ff" />
+    <rect x="296" y="132" width="340" height="14" fill="#eff6ff" />
+    <text x="312" y="135" class="box-title" fill="#1d4ed8">DINOv2DualViewEncoder</text>
+    <text x="622" y="135" text-anchor="end" font-size="12" font-weight="800" fill="#2563eb" class="mono">22.06M</text>
+
+    <text x="312" y="164" class="detail">双视角 Batch 拼接共享同一 <tspan class="mono" font-weight="700">DINOv2-S/14 (dim=384)</tspan></text>
+
+    <!-- Frozen vs Finetuned Split -->
+    <rect x="312" y="176" width="148" height="62" rx="9" fill="#eff6ff" stroke="#93c5fd" />
+    <text x="386" y="197" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e40af">Blocks 0–7 冻结</text>
+    <text x="386" y="215" text-anchor="middle" font-size="11.5" fill="#334155">白嫖亿级预训练</text>
+    <text x="386" y="231" text-anchor="middle" font-size="11.5" fill="#334155">保 Sim2Real 泛化</text>
+
+    <path d="M 460 207 L 474 207" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)" />
+
+    <rect x="476" y="176" width="146" height="62" rx="9" fill="#fff7ed" stroke="#fdba74" />
+    <text x="549" y="197" text-anchor="middle" font-size="12.5" font-weight="800" fill="#c2410c">Blocks 8–11 微调</text>
+    <text x="549" y="215" text-anchor="middle" font-size="11.5" fill="#334155">端到端适配卡扣</text>
+    <text x="549" y="231" text-anchor="middle" font-size="11.5" fill="#334155">(Stage 2b 全冻结)</text>
+
+    <rect x="312" y="248" width="310" height="26" rx="7" fill="#f1f5f9" stroke="#cbd5e1" />
+    <text x="467" y="265" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a" class="mono">top_grid / wrist_grid: (N, 14, 14, 384)</text>
+  </g>
+
+  <!-- 2B: SpatialGridProjector -->
+  <g filter="url(#cardShadow)">
+    <rect x="296" y="314" width="340" height="254" rx="14" fill="#ffffff" stroke="#059669" stroke-width="1.8" />
+    <rect x="296" y="314" width="340" height="32" rx="14" fill="#ecfdf5" />
+    <rect x="296" y="332" width="340" height="14" fill="#ecfdf5" />
+    <text x="312" y="335" font-size="14.5" font-weight="800" fill="#065f46">SpatialGridProjector</text>
+    <text x="622" y="335" text-anchor="end" font-size="11.5" font-weight="800" fill="#059669">纯 LayerNorm · 零 BN</text>
+
+    <!-- Left Sub-path: Swin 7x7 -->
+    <rect x="310" y="358" width="152" height="114" rx="10" fill="#f8fafc" stroke="#93c5fd" />
+    <text x="386" y="378" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d4ed8">2×2 Swin 无损拼接</text>
+    <text x="386" y="398" text-anchor="middle" font-size="11.5" class="mono" fill="#334155">14×14 → 7×7×1536</text>
+    <text x="386" y="416" text-anchor="middle" font-size="11.5" fill="#475569">+ 显式 2D 坐标 (u, v)</text>
+    <text x="386" y="434" text-anchor="middle" font-size="11.5" class="mono" fill="#475569">OrthLinear(1538→256)</text>
+    <rect x="322" y="444" width="128" height="20" rx="5" fill="#dbeafe" />
+    <text x="386" y="458" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e40af" class="mono">49 + 49 = 98 tok</text>
+
+    <!-- Right Sub-path: 14x14 Spatial-Softmax -->
+    <rect x="474" y="358" width="148" height="114" rx="10" fill="#f0fdf4" stroke="#6ee7b7" />
+    <text x="548" y="378" text-anchor="middle" font-size="12.5" font-weight="800" fill="#047857">14×14 Spatial-Softmax</text>
+    <text x="548" y="398" text-anchor="middle" font-size="11.5" fill="#334155">可微亚像素关键点</text>
+    <text x="548" y="416" text-anchor="middle" font-size="11.5" class="mono" fill="#334155">Top 16 + Wrist 16 KP</text>
+    <text x="548" y="434" text-anchor="middle" font-size="11.5" fill="#475569">仅 +0.05M 替代 mean()</text>
+    <rect x="486" y="444" width="124" height="20" rx="5" fill="#d1fae5" />
+    <text x="548" y="458" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46" class="mono">2 KP tok (98, 99)</text>
+
+    <!-- Visual Mixer -->
+    <rect x="310" y="486" width="312" height="68" rx="10" fill="#eff6ff" stroke="#60a5fa" />
+    <text x="466" y="508" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">2L ViT Spatial Mixer (D=256, H=4)</text>
+    <text x="466" y="527" text-anchor="middle" font-size="11.5" class="mono" fill="#334155">H_vis = LN(vis + 0.5 · vis_base)</text>
+    <text x="466" y="544" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563eb" class="mono">输出纯视觉特征 H_vis: (N, 100, 256)</text>
+  </g>
+
+  <!-- 2C: pos_enc -->
+  <g filter="url(#cardShadow)">
+    <rect x="296" y="594" width="340" height="114" rx="12" fill="#fffaf5" stroke="#fb923c" stroke-width="1.6" />
+    <text x="314" y="622" class="box-title" fill="#c2410c">pos_enc · 静态位姿编码器</text>
+    <text x="314" y="646" class="detail mono">Linear(16→256) → LN → GELU → Linear → LN</text>
+    <text x="314" y="668" class="detail">把当前关节位置与夹爪/末端姿态压缩为独立 Token</text>
+    <rect x="314" y="678" width="210" height="22" rx="6" fill="#ffedd5" />
+    <text x="419" y="693" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9a3412" class="mono">H_pos: (N, 1, 256) → Slot 100</text>
+  </g>
+
+  <!-- 2D: vel_enc -->
+  <g filter="url(#cardShadow)">
+    <rect x="296" y="728" width="340" height="106" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6" />
+    <text x="314" y="756" class="box-title" fill="#9a3412">vel_enc · 关节速度编码器</text>
+    <text x="314" y="780" class="detail mono">Linear(6→256) → LN → GELU → Linear → LN</text>
+    <rect x="314" y="794" width="210" height="22" rx="6" fill="#fed7aa" />
+    <text x="419" y="809" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7c2d12" class="mono">H_vel: (N, 1, 256) → Slot 101</text>
+  </g>
+
+  <!-- 2E: Anti-Collapse Regularization (Training Only) -->
+  <g filter="url(#cardShadow)">
+    <rect x="296" y="866" width="340" height="140" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="312" y="892" font-size="14.5" font-weight="800" fill="#92400e">反坍缩几何正则（仅训练期）</text>
+    <text x="622" y="892" text-anchor="end" font-size="11.5" font-weight="800" fill="#b45309" class="mono">eRank: 4.3→10.1</text>
+    <text x="312" y="918" font-size="11.5" fill="#334155">• <tspan font-weight="700" fill="#1d4ed8">SIGReg</tspan> (<tspan class="mono">0.008</tspan>)：约束 Z 呈各向同性高斯分布</text>
+    <text x="312" y="940" font-size="11.5" fill="#334155">• <tspan font-weight="700" fill="#059669">SADL</tspan> (<tspan class="mono">0.08</tspan>)：桥接 <tspan class="mono">H ↔ Z.detach()</tspan> 防先塌</text>
+    <text x="312" y="962" font-size="11.5" fill="#334155">• <tspan font-weight="700" fill="#7c3aed">VICReg Var</tspan> (<tspan class="mono">0.20</tspan>)：守住特征方差下界</text>
+    <text x="312" y="988" font-size="11" font-weight="700" fill="#b45309">注：v1 设 0.09 占 76% 梯度压死动作，v5 降至 0.008</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 3: UNIFIED LATENT SPACE Z_t (x = 684..878)                      -->
+  <!-- ====================================================================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="684" y="114" width="194" height="720" rx="16" fill="#ffffff" stroke="#1d4ed8" stroke-width="2.2" />
+    <rect x="684" y="114" width="194" height="62" rx="16" fill="#1e3a8a" />
+    <rect x="684" y="156" width="194" height="20" fill="#1e3a8a" />
+    <text x="781" y="139" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff" class="mono">Z_t (102 × 256)</text>
+    <text x="781" y="162" text-anchor="middle" font-size="11.5" font-weight="600" fill="#bfdbfe" class="mono">LN(H + MLP₁₀₂₄(LN(H)))</text>
+
+    <!-- Visual Tokens Group (Slots 0..99) -->
+    <rect x="696" y="190" width="170" height="360" rx="10" fill="#f0fdf4" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 3" />
+    <text x="781" y="210" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">纯视觉区 Z_vis (0..99)</text>
+
+    <!-- Slot 0..48 -->
+    <rect x="706" y="222" width="150" height="92" rx="8" fill="#dbeafe" stroke="#60a5fa" />
+    <text x="781" y="246" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e40af">顶视 7×7 网格</text>
+    <text x="781" y="266" text-anchor="middle" font-size="11.5" class="mono" fill="#1e3a8a">Slots 0..48 (49 tok)</text>
+    <text x="781" y="286" text-anchor="middle" font-size="11.5" fill="#334155">全局几何 &amp; 目标区</text>
+    <text x="781" y="303" text-anchor="middle" font-size="11" fill="#2563eb" class="mono">零本体泄露</text>
+
+    <!-- Slot 49..97 -->
+    <rect x="706" y="324" width="150" height="92" rx="8" fill="#cffafe" stroke="#22d3ee" />
+    <text x="781" y="348" text-anchor="middle" font-size="12.5" font-weight="800" fill="#155e75">腕视 7×7 网格</text>
+    <text x="781" y="368" text-anchor="middle" font-size="11.5" class="mono" fill="#164e63">Slots 49..97 (49 tok)</text>
+    <text x="781" y="388" text-anchor="middle" font-size="11.5" fill="#334155">卡扣微纹理 &amp; 夹爪</text>
+    <text x="781" y="405" text-anchor="middle" font-size="11" fill="#0e7490" class="mono">零本体泄露</text>
+
+    <!-- Slot 98 & 99 -->
+    <rect x="706" y="426" width="150" height="52" rx="8" fill="#d1fae5" stroke="#10b981" />
+    <text x="781" y="448" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">Top KP · Slot 98</text>
+    <text x="781" y="466" text-anchor="middle" font-size="11" class="mono" fill="#047857">14×14 亚像素坐标</text>
+
+    <rect x="706" y="486" width="150" height="52" rx="8" fill="#d1fae5" stroke="#10b981" />
+    <text x="781" y="508" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">Wrist KP · Slot 99</text>
+    <text x="781" y="526" text-anchor="middle" font-size="11" class="mono" fill="#047857">14×14 亚像素坐标</text>
+
+    <!-- Pure Visual Barrier Line -->
+    <line x1="692" y1="570" x2="870" y2="570" stroke="#059669" stroke-width="2" stroke-dasharray="6 3" />
+    <rect x="712" y="559" width="138" height="22" rx="11" fill="#059669" />
+    <text x="781" y="574" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">纯视觉隔离界限</text>
+
+    <!-- Slot 100: Static Pose -->
+    <rect x="704" y="596" width="154" height="96" rx="9" fill="#ffedd5" stroke="#fb923c" stroke-width="1.6" />
+    <text x="781" y="620" text-anchor="middle" font-size="12.5" font-weight="800" fill="#9a3412">静态位姿 Z_pos</text>
+    <text x="781" y="640" text-anchor="middle" font-size="11.5" class="mono" fill="#c2410c">Slot 100 (1 tok)</text>
+    <text x="781" y="661" text-anchor="middle" font-size="11" fill="#7c2d12">策略仅看当前帧 t</text>
+    <text x="781" y="679" text-anchor="middle" font-size="11" font-weight="700" fill="#ea580c">训练加 σ=0.25 + 20%Drop</text>
+
+    <!-- Anti-Copycat Barrier Line -->
+    <line x1="692" y1="712" x2="870" y2="712" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 3" />
+    <rect x="714" y="701" width="134" height="22" rx="11" fill="#dc2626" />
+    <text x="781" y="716" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">策略头禁用速度</text>
+
+    <!-- Slot 101: Velocity -->
+    <rect x="704" y="736" width="154" height="82" rx="9" fill="#fee2e2" stroke="#f87171" stroke-width="1.6" />
+    <text x="781" y="760" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">关节速度 Z_vel</text>
+    <text x="781" y="780" text-anchor="middle" font-size="11.5" class="mono" fill="#b91c1c">Slot 101 (1 tok)</text>
+    <text x="781" y="802" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">仅送世界模型与全分支</text>
+  </g>
+
+  <!-- EMA Target Encoder Box (Bottom of Col 3) -->
+  <g filter="url(#cardShadow)">
+    <rect x="684" y="866" width="194" height="140" rx="14" fill="#f8fafc" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="781" y="892" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">EMA 目标编码器</text>
+    <rect x="708" y="902" width="146" height="24" rx="6" fill="#fee2e2" stroke="#fca5a5" />
+    <text x="781" y="918" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b91c1c" class="mono">τ=0.997 · Stop-Grad</text>
+    <text x="781" y="944" text-anchor="middle" font-size="11.5" fill="#334155">动量同步在线编码器权重</text>
+    <text x="781" y="964" text-anchor="middle" font-size="11.5" fill="#334155">为未来帧生成真值潜表征</text>
+    <text x="781" y="986" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669" class="mono">Z_target(t+1 / t+16)</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 4: DOWNSTREAM HEADS & SAFETY-GATED MPC (x = 928..1572)          -->
+  <!-- ====================================================================== -->
+
+  <!-- BAND 1: Dual-Branch Critics & Spatial Grounding (y = 114..352) -->
+  <g filter="url(#cardShadow)">
+    <rect x="928" y="114" width="644" height="238" rx="14" fill="#ffffff" stroke="#059669" stroke-width="1.8" />
+    <rect x="928" y="114" width="644" height="32" rx="14" fill="#ecfdf5" />
+    <rect x="928" y="132" width="644" height="14" fill="#ecfdf5" />
+    <text x="944" y="135" font-size="14.5" font-weight="800" fill="#065f46">LatentCriticsAndAuxHeads · 双分支 Critic</text>
+    <text x="1556" y="135" text-anchor="end" font-size="11.5" font-weight="800" fill="#059669">纯视觉隔离防骗分 (V: 0.96→0.05)</text>
+
+    <!-- Left Sub-Card: Visual-Only Branch -->
+    <rect x="944" y="158" width="350" height="180" rx="10" fill="#f0fdf4" stroke="#34d399" stroke-width="1.4" />
+    <text x="958" y="180" font-size="13" font-weight="800" fill="#047857">纯视觉分支（仅看 Z[:, :100]，零本体输入）</text>
+
+    <rect x="958" y="192" width="102" height="58" rx="8" fill="#ffffff" stroke="#6ee7b7" />
+    <text x="1009" y="213" text-anchor="middle" font-size="12" font-weight="800" fill="#059669" class="mono">P(coated_up)</text>
+    <text x="1009" y="232" text-anchor="middle" font-size="11" fill="#334155">正反识别 100%</text>
+    <text x="1009" y="245" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-weight="700">↓ 喂给 Policy</text>
+
+    <rect x="1068" y="192" width="102" height="58" rx="8" fill="#ffffff" stroke="#6ee7b7" />
+    <text x="1119" y="213" text-anchor="middle" font-size="12" font-weight="800" fill="#059669" class="mono">vis_value</text>
+    <text x="1119" y="232" text-anchor="middle" font-size="11" fill="#334155">纯视觉进度分</text>
+    <text x="1119" y="245" text-anchor="middle" font-size="10.5" fill="#047857" font-weight="700">权重 0.65</text>
+
+    <rect x="1178" y="192" width="102" height="58" rx="8" fill="#ffffff" stroke="#6ee7b7" />
+    <text x="1229" y="213" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626" class="mono">vis_fail</text>
+    <text x="1229" y="232" text-anchor="middle" font-size="11" fill="#334155">纯视觉风险</text>
+    <text x="1229" y="245" text-anchor="middle" font-size="10.5" fill="#dc2626" font-weight="700">取 max 风险</text>
+
+    <!-- Train-only spatial grounding aux heads -->
+    <rect x="958" y="260" width="322" height="66" rx="8" fill="#ffffff" stroke="#10b981" stroke-dasharray="5 3" />
+    <text x="970" y="280" font-size="12" font-weight="800" fill="#047857">零新数据 B4-R 纯视觉空间接地辅助头（仅训练期）</text>
+    <text x="970" y="299" font-size="11.5" fill="#334155">• 顶视头 (<tspan class="mono">0..48 + KP98</tspan>) → B4-R 9D 世界位姿 (<tspan class="mono">16.3mm</tspan>)</text>
+    <text x="970" y="317" font-size="11.5" fill="#334155">• 腕视头 (<tspan class="mono">49..97 + KP99</tspan>) → 3D 相对伺服向量 (<tspan class="mono" font-weight="700" fill="#059669">9.1mm</tspan>)</text>
+
+    <!-- Right Sub-Card: Full-Token Branch + Combined Scoring -->
+    <rect x="1310" y="158" width="246" height="180" rx="10" fill="#fffaf5" stroke="#fdba74" stroke-width="1.4" />
+    <text x="1324" y="180" font-size="13" font-weight="800" fill="#c2410c">全状态分支（Z[:, :102]）</text>
+    <text x="1324" y="203" class="detail">• <tspan class="mono" font-weight="700">full_value</tspan> / <tspan class="mono" font-weight="700">full_fail</tspan>（权重 0.35）</text>
+    <text x="1324" y="224" class="detail">• <tspan class="mono" font-weight="700">IDM Head</tspan>：<tspan class="mono">(Z_t, Z_{t+1}) → a_t</tspan></text>
+    <line x1="1324" y1="238" x2="1542" y2="238" stroke="#fed7aa" />
+    <rect x="1324" y="250" width="218" height="74" rx="8" fill="#ffffff" stroke="#059669" />
+    <text x="1336" y="270" font-size="12" font-weight="800" fill="#0f172a">视觉接地综合评估器（供 MPC）</text>
+    <text x="1336" y="290" font-size="11.5" font-weight="700" fill="#059669" class="mono">V = 0.65·vis_V + 0.35·full_V</text>
+    <text x="1336" y="310" font-size="11.5" font-weight="700" fill="#dc2626" class="mono">Fail = max(vis_fail, full_fail)</text>
+  </g>
+
+  <!-- BAND 2: Anti-Copycat Flow-Matching Policy DiT (y = 382..668) -->
+  <g filter="url(#cardShadow)">
+    <rect x="928" y="382" width="644" height="286" rx="14" fill="url(#policyBg)" stroke="#7c3aed" stroke-width="1.8" />
+    <rect x="928" y="382" width="644" height="32" rx="14" fill="#ede9fe" />
+    <rect x="928" y="400" width="644" height="14" fill="#ede9fe" />
+    <text x="944" y="403" class="box-title" fill="#5b21b6">FlowMatchingPolicyDiT · 抗抄近路动作块生成策略</text>
+    <text x="1556" y="403" text-anchor="end" font-size="12" font-weight="800" fill="#7c3aed" class="mono">10.40M · 6L Cross-AdaLN DiT</text>
+
+    <!-- Left: DiT Transformer Body -->
+    <rect x="944" y="426" width="356" height="226" rx="10" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.4" />
+    <text x="958" y="448" font-size="13" font-weight="800" fill="#5b21b6">6L CrossAdaLNZeroDiTBlock (D=256, H=4)</text>
+
+    <rect x="958" y="458" width="328" height="62" rx="8" fill="#f5f3ff" stroke="#ddd6fe" />
+    <text x="970" y="478" font-size="12" font-weight="800" fill="#1d4ed8">Cross-Attention 键值上下文 (301 Token)</text>
+    <text x="970" y="497" font-size="11.5" fill="#334155">• 3×100 = 300 纯视觉历史 Token <tspan class="mono">Z_vis[t-2..t]</tspan></text>
+    <text x="970" y="513" font-size="11.5" fill="#c2410c">• 仅 1 个当前帧静态位姿 <tspan class="mono">Z_pos[t]</tspan>（Stage1 加噪+丢弃）</text>
+
+    <rect x="958" y="526" width="328" height="62" rx="8" fill="#ecfdf5" stroke="#a7f3d0" />
+    <text x="970" y="544" font-size="12" font-weight="800" fill="#065f46">Global AdaLN 条件（替代毁坐标 mean()）</text>
+    <text x="970" y="562" font-size="11" class="mono" fill="#047857">[Top KP(98), Wrist KP(99), Z_pos[t]]</text>
+    <text x="970" y="578" font-size="11" class="mono" fill="#047857">+ P(coated_up) + TimeEmbed(τ)</text>
+
+    <rect x="958" y="596" width="328" height="48" rx="8" fill="#fef2f2" stroke="#fca5a5" />
+    <text x="970" y="614" font-size="11.5" font-weight="800" fill="#b91c1c">防抄近路隔离墙（视觉敏感度 45.1mm 反超本体!）</text>
+    <text x="970" y="633" font-size="11" fill="#7f1d1d">彻底屏蔽 [t-2, t-1] 本体历史与 Z_vel(101)，堵死外推</text>
+
+    <!-- Right: Flow-Matching ODE Sampler -->
+    <rect x="1316" y="426" width="240" height="226" rx="10" fill="#ffffff" stroke="#a78bfa" stroke-width="1.4" />
+    <text x="1330" y="448" font-size="13" font-weight="800" fill="#5b21b6">Flow-Matching ODE 采样</text>
+    <text x="1330" y="472" class="detail">训练目标 (<tspan class="mono" font-weight="700">w_fm = 2.50</tspan>)：</text>
+    <rect x="1330" y="482" width="212" height="32" rx="7" fill="#f8fafc" stroke="#cbd5e1" />
+    <text x="1436" y="502" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a" class="mono">v_θ(A_τ, τ) ≈ A_gt − A_0</text>
+    <text x="1330" y="534" class="detail">推理期 8 步 Midpoint ODE 积分：</text>
+    <text x="1330" y="554" class="detail">• <tspan class="mono" font-weight="700" fill="#2563eb">k=0</tspan>：零噪声确定性均值</text>
+    <text x="1330" y="574" class="detail">• <tspan class="mono" font-weight="700" fill="#7c3aed">k=1..19</tspan>：局部流形采样</text>
+    <text x="1330" y="592" font-size="11.5" fill="#64748b" class="mono">  warm σ=0.07 · explore σ=0.14</text>
+    <rect x="1330" y="608" width="212" height="32" rx="8" fill="#ede9fe" stroke="#8b5cf6" />
+    <text x="1436" y="628" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6" class="mono">输出 K=20 候选块 (16×7)</text>
+  </g>
+
+  <!-- BAND 3: Multi-Horizon JEPA World Model + Safety-Gated MPC (y = 702..1006) -->
+  <g filter="url(#cardShadow)">
+    <!-- Left: JEPA Predictor -->
+    <rect x="928" y="702" width="314" height="304" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="1.8" />
+    <rect x="928" y="702" width="314" height="32" rx="14" fill="#eff6ff" />
+    <rect x="928" y="720" width="314" height="14" fill="#eff6ff" />
+    <text x="944" y="723" font-size="14.5" font-weight="800" fill="#1d4ed8">MultiHorizonJEPAPredictor</text>
+    <text x="1228" y="723" text-anchor="end" font-size="12" font-weight="800" fill="#2563eb" class="mono">7.65M</text>
+
+    <text x="944" y="754" font-size="12.5" font-weight="800" fill="#0f172a">6L AdaLN-Zero 块因果 Transformer</text>
+    <text x="944" y="773" font-size="11.5" class="mono" fill="#2563eb">1D-RoPE · 全量 102 Token（含速度！）</text>
+
+    <!-- Fine horizon -->
+    <rect x="944" y="788" width="282" height="72" rx="9" fill="#f8fafc" stroke="#93c5fd" stroke-dasharray="5 3" />
+    <text x="956" y="809" font-size="12" font-weight="800" fill="#1e40af">细粒度动力学预测 (dt = 1, 0.1s)</text>
+    <text x="956" y="829" font-size="11.5" class="mono" fill="#334155">(Z_t, a_t) → Ẑ_{t+1}</text>
+    <text x="956" y="848" font-size="11.5" fill="#64748b">训练期对照 EMA Stop-Grad 目标 Z_{t+1}</text>
+
+    <!-- Macro horizon -->
+    <rect x="944" y="872" width="282" height="82" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4" />
+    <text x="956" y="893" font-size="12" font-weight="800" fill="#1d4ed8">宏跳跃前瞻推演 (dT = 16, 1.6s)</text>
+    <text x="956" y="913" font-size="11.5" class="mono" fill="#0f172a">(Z_ctx, A_cand) → Ẑ_1 → Ẑ_2</text>
+    <text x="956" y="932" font-size="11.5" fill="#334155">一次向前想象 2 个宏步（共 3.2s 未来）</text>
+    <text x="956" y="947" font-size="11" font-weight="700" fill="#2563eb">训练权重 w_macro = 0.50</text>
+
+    <text x="944" y="984" font-size="11.5" font-weight="700" fill="#059669">✓ 纯潜空间推演：不解码像素，超快精准</text>
+
+    <!-- Right: Safety-Gated MPC Controller -->
+    <rect x="1280" y="702" width="292" height="304" rx="14" fill="url(#mpcBg)" stroke="#059669" stroke-width="2.2" />
+    <rect x="1280" y="702" width="292" height="32" rx="14" fill="#059669" />
+    <rect x="1280" y="720" width="292" height="14" fill="#059669" />
+    <text x="1294" y="723" font-size="14" font-weight="800" fill="#ffffff">安全门控 Latent JEPA-MPC</text>
+    <text x="1560" y="723" text-anchor="end" font-size="11.5" font-weight="800" fill="#d1fae5" class="mono">K=20·s=8</text>
+
+    <text x="1294" y="756" font-size="12" font-weight="800" fill="#065f46">1. 想象轨迹综合打分（调用上方 Critic）</text>
+    <rect x="1294" y="766" width="264" height="44" rx="8" fill="#ffffff" stroke="#a7f3d0" />
+    <text x="1303" y="785" font-size="10.5" font-weight="700" fill="#0f172a" class="mono">S = 0.55V₁ + 0.90V₂ − 3.20·maxFail</text>
+    <text x="1303" y="802" font-size="10.5" font-weight="700" fill="#047857" class="mono">  + 0.65·up₂ − 0.10·goal − 0.20·sm</text>
+
+    <text x="1294" y="832" font-size="12" font-weight="800" fill="#065f46">2. 安全门控接管判据</text>
+    <rect x="1294" y="842" width="264" height="58" rx="8" fill="#ffffff" stroke="#34d399" />
+    <text x="1304" y="861" font-size="11.5" fill="#334155">默认信任均值 <tspan class="mono" font-weight="700" fill="#2563eb">k=0</tspan>（防扰偏 10mm 好抓）</text>
+    <text x="1304" y="879" font-size="11.5" fill="#065f46">仅当 <tspan class="mono" font-weight="700" fill="#dc2626">fail[0]≥0.22</tspan> 或安全净增 <tspan class="mono" font-weight="700">≥0.12</tspan></text>
+    <text x="1304" y="894" font-size="11" fill="#475569">且不把 +Z 翻反时，才切换至最优候选 k*</text>
+
+    <text x="1294" y="922" font-size="12" font-weight="800" fill="#065f46">3. 动作块执行输出</text>
+    <rect x="1294" y="932" width="264" height="60" rx="9" fill="#059669" />
+    <text x="1426" y="954" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" class="mono">exec_stride = 8 (0.8s) → PiPER</text>
+    <text x="1426" y="974" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d1fae5">Δq[0:6] + grip[1] · 破死锁 · 增益 +30%</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- DATAFLOW WIRES & ARROWS (Clean orthogonal & smooth routing!)           -->
+  <!-- ====================================================================== -->
+
+  <!-- Col 1 -> Col 2 -->
+  <!-- Overhead RGB -> DINOv2 -->
+  <path d="M 250 162 L 292 162" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)" />
+  <!-- Wrist RGB -> DINOv2 -->
+  <path d="M 250 264 L 292 264" fill="none" stroke="#0891b2" stroke-width="2.2" marker-end="url(#arrBlue)" />
+  <!-- DINOv2 -> SpatialGridProjector -->
+  <path d="M 466 286 L 466 310" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrBlue)" />
+  <!-- prop_static -> pos_enc -->
+  <path d="M 250 651 L 292 651" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arrOrange)" />
+  <!-- prop_vel -> vel_enc -->
+  <path d="M 250 781 L 292 781" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arrOrange)" />
+
+  <!-- Col 2 -> Col 3 (H_vis, H_pos, H_vel -> Z_t) -->
+  <!-- H_vis -> Z_vis -->
+  <path d="M 636 446 L 680 446" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arrGreen)" />
+  <text x="658" y="438" text-anchor="middle" class="wire-lbl mono" fill="#059669">H_vis</text>
+
+  <!-- H_pos -> Slot 100 -->
+  <path d="M 636 651 L 680 651" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#arrOrange)" />
+  <text x="658" y="643" text-anchor="middle" class="wire-lbl mono" fill="#ea580c">H_pos</text>
+
+  <!-- H_vel -> Slot 101 -->
+  <path d="M 636 781 L 680 781" fill="none" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arrOrange)" />
+  <text x="658" y="773" text-anchor="middle" class="wire-lbl mono" fill="#dc2626">H_vel</text>
+
+  <!-- Training-Only Anti-Collapse Regularization Link (Col 2E <-> Col 3) -->
+  <path d="M 636 936 L 660 936 L 660 822 L 680 822" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrOrange)" />
+  <text x="656" y="954" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">H ↔ Z</text>
+
+  <!-- Col 3 -> Col 4 ROUTING BUS (x = 878..928) -->
+  <!-- 1. Pure Visual Z_vis (0..99) -> Band 1 (Pure Visual Critic) & Band 2 (Policy DiT) -->
+  <path d="M 878 265 L 924 265" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arrGreen)" />
+  <text x="901" y="256" text-anchor="middle" class="wire-lbl mono" fill="#059669">0..99</text>
+
+  <path d="M 878 486 L 924 486" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrPurple)" />
+  <text x="901" y="477" text-anchor="middle" class="wire-lbl mono" fill="#7c3aed">3×100</text>
+
+  <!-- 2. Static Pose Z_pos[t] (Slot 100) -> Policy DiT (ONLY current frame t!) -->
+  <path d="M 878 634 L 903 634 L 903 554 L 924 554" fill="none" stroke="#ea580c" stroke-width="2.1" marker-end="url(#arrOrange)" />
+  <rect x="881" y="641" width="44" height="17" rx="4" fill="#fff7ed" stroke="#fdba74" stroke-width="0.9" />
+  <text x="903" y="653" text-anchor="middle" font-size="9.5" font-weight="800" class="mono" fill="#c2410c">100(t)</text>
+
+  <!-- 3. Full 102 tokens (incl. Z_vel 101) -> JEPA Predictor (Band 3) -->
+  <path d="M 878 780 L 924 780" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrBlue)" />
+  <text x="901" y="771" text-anchor="middle" class="wire-lbl mono" fill="#1d4ed8">全102</text>
+
+  <!-- 4. EMA Target Encoder -> JEPA Predictor Loss (Stop-Grad dashed) -->
+  <path d="M 878 936 L 924 936" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrSlate)" />
+  <text x="901" y="927" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569">EMA</text>
+
+  <!-- Inside Col 4 Inter-Band Connections -->
+  <!-- Band 1 P(coated_up) -> Band 2 Policy DiT -->
+  <path d="M 1009 352 L 1009 378" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrPurple)" />
+  <rect x="1018" y="357" width="128" height="19" rx="5" fill="#f5f3ff" stroke="#ddd6fe" />
+  <text x="1082" y="370" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5b21b6" class="mono">P(coated_up) 条件</text>
+
+  <!-- Band 2 DiT -> Band 2 ODE Sampler -->
+  <path d="M 1300 538 L 1313 538" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrPurple)" />
+
+  <!-- Band 2 ODE Sampler (K=20 A_cand) -> Band 3 JEPA Predictor (Macro Rollout) -->
+  <path d="M 1436 668 L 1436 684 L 1126 684 L 1126 698" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrPurple)" />
+  <rect x="1202" y="674" width="160" height="20" rx="6" fill="#ede9fe" stroke="#a78bfa" />
+  <text x="1282" y="688" text-anchor="middle" font-size="11" font-weight="800" fill="#5b21b6" class="mono">K=20 候选块 A_cand</text>
+
+  <!-- Band 3 JEPA Predictor (Z_hat1, Z_hat2) -> Safety-Gated MPC -->
+  <path d="M 1242 912 L 1276 912" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrBlue)" />
+  <rect x="1245" y="886" width="32" height="18" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="0.9" />
+  <text x="1261" y="899" text-anchor="middle" font-size="10" font-weight="800" fill="#1d4ed8" class="mono">Ẑ₁,₂</text>
+
+  <!-- Feedback Loop: MPC queries Dual-Branch Critic (right margin clean rail x=1608) -->
+  <path d="M 1572 786 L 1608 786 L 1608 286 L 1576 286" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrGreen)" />
+  <g transform="translate(1608, 536) rotate(-90)">
+    <rect x="-66" y="-11" width="132" height="22" rx="6" fill="#ecfdf5" stroke="#6ee7b7" />
+    <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">Ẑ 回送 Critic 评估</text>
+  </g>
+</svg>
