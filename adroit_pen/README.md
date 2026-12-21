@@ -32,13 +32,7 @@ The archived evaluation uses `stage1_best.pt` at step 4,000 after approximately 
 | Combined shifts (L3) | Policy | 15/30 (50%) | 50% | 56.7% | 72.2 | 3.3% | 32.47 | 15.8 ms |
 | Combined shifts (L3) | MPC | 15/30 (50%) | 50% | 56.7% | 71.1 | 3.3% | 31.97 | 29.1 ms |
 
-The 50-seed visual suite uses a different set of initial conditions from the 20-seed suite. With MPC, two additional trials succeeded and two previously successful trials failed. The [L3 evaluation](eval/stress_test.py) combines visual DR 1.5, 1.4× mass, 0.6× friction, a mid-spin impulse at step 25 and action noise with standard deviation 0.06.
-
-## Published results on Adroit Pen
-
-![Adroit Pen 100-demo visual encoder success rates from Theia Table 12 (left) and state-based D4RL pen-expert normalized returns from ReBRAC Table 4 (right), alongside pure-vision DINO-JEPA across Nominal, Visual DR 1.0, and L3 OOD.](../docs/media/pen_public_comparison.svg)
-
-The left panel compares against 100-demo visual encoders from [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20) (`68%–81%` under clean nominal rendering): DINO-JEPA sits in the same tier (`70%` nominal, `80%` with `0/50` drops under Visual DR `1.0`, `50%` under L3 5-way OOD). The right panel compares against state-based offline RL on D4RL `pen-expert` from [ReBRAC, Table 4](https://arxiv.org/pdf/2305.09836#page=6): pure-vision DINO-JEPA (`100.9` nominal, `107.5` Visual DR `1.0`) matches state-based `CQL` (`107.0`) and exceeds `BC` (`85.1`), while remaining clearly below `IQL` (`133.6`), `TD3+BC` (`146.0`), and `ReBRAC` (`154.1`). Ten-demo few-shot benchmarks such as DP3 are intentionally excluded from the bar charts; see [docs/comparisons.md](../docs/comparisons.md) for details.
+The 50-seed visual suite uses a different set of initial conditions from the 20-seed suite. With MPC, two additional trials succeeded and two previously successful trials failed. The [L3 evaluation](eval/stress_test.py) combines visual DR 1.5, 1.4× mass, 0.6× friction, a mid-spin impulse at step 25 and action noise with standard deviation 0.06. See [docs/comparisons.md](../docs/comparisons.md) for the controlled evaluation protocols and metric definitions.
 
 ## Input sensitivity and decoy trials
 

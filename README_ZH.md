@@ -20,7 +20,6 @@
 
 <p align="center">
   <a href="#项目简介">项目简介</a> ·
-  <a href="#公开研究对照">公开研究对照</a> ·
   <a href="#模型架构">模型架构</a> ·
   <a href="#实验结果">实验结果</a> ·
   <a href="#快速开始">快速开始</a> ·
@@ -49,35 +48,11 @@
 
 以上结果均来自仿真。域随机化（DR）用于改变仿真条件。PiPER 同时随机化外观和物理参数，两项 Adroit 实验只随机化外观。每项任务独立训练和判定成功，PiPER 真机配置见[部署指南](deploy/README_DEPLOY_ZH.md)。
 
-## 公开研究对照
-
-图 2 和图 3 聚焦于**同量级或锚点清晰**的公开基准（100 条示范视觉模仿与 D4RL 全状态离线 RL），主动排除了 10 条示范的少样本榜单以免造成“以多打少”的视觉误导。**蓝色行**取自论文原表，**绿色行**取自本仓库的评测报告。由于各研究在相机数量、训练轨迹规模、辅助监督与成功判据上仍有差异，跨论文数值仅用于定位各自协议下的所处梯队；要判断规划本身带来的净收益，请看[相同模型与相同种子下的配对结果](#实验结果)。
-
-### Adroit 视觉模仿学习（百条示范梯队）
-
-![七种视觉编码器在 CortexBench 转笔和搬球任务（100 条单目示范）上的公开成功率，以及本仓库标称与视觉 DR 1.0 结果](docs/media/adroit_visual_comparison.svg)
-
-**图 2　转笔与搬球的视觉编码器对照。** 在 [Theia 论文表 12](https://arxiv.org/pdf/2407.20179#page=20)（100 条单目示范 + 基础 BC）中，主流视觉编码器在转笔上的成功率为 **68.0%–81.3%**（其中 `DINOv2-S` 为 `77.33%`、`Theia-S` 为 `81.33%`），搬球为 **24.0%–58.7%**（`DINOv2-S` `36.00%`、`R3M` `58.67%`）。DINO-JEPA 使用双视角 RGB、关节角与训练期 3D 辅助监督：**在转笔成功率上与主流百条示范视觉编码器处于同一梯队**（标称 `65%–70%`，50 种子视觉 DR `1.0` 下 `80%` 且 `0/50` 掉笔），并没有超出标称上限；在**搬球**任务上（标称 `95%`，50 种子 DR `98%`）则显著高于单目 BC 基线。
-
-### Adroit Pen：同量级视觉成功率与全状态 D4RL 归一化回报
-
-![左图为 Theia 论文表 12 百条示范视觉编码器成功率与本仓库标称、视觉 DR 1.0、L3 扰动对照，右图为 ReBRAC 论文表 4 全状态离线 RL 的 D4RL 归一化回报与纯视觉 DINO-JEPA 对照](docs/media/pen_public_comparison.svg)
-
-**图 3　转笔任务的双维度定位。** 左图对标 [Theia 表 12](https://arxiv.org/pdf/2407.20179#page=20)（100 条示范、标称渲染下主流达 `73%–81%`）：DINO-JEPA 在标称成功率上（`70%`）属于主流同一梯队，真实差异点在于**强视觉随机化 DR `1.0` 下保持 80% 且零掉笔（0/50）**，并在 **L3 五重物理+视觉冲击下仍稳守 50%（掉笔 3.3%）**。右图对标基于 45 维全状态观测的 D4RL `pen-expert` 离线 RL（[ReBRAC 表 4](https://arxiv.org/pdf/2305.09836#page=6)，虚线为专家参考值 `100`）：纯视觉 DINO-JEPA（零笔位姿、零速度输入）在标称和 50 种子 DR 下分别拿到 **100.9** 和 **107.5** 分，**追平全状态 CQL（`107.0`）并超过全状态 BC（`85.1`）**，但距离全状态离线 RL 顶流（**IQL `133.6`、TD3+BC `146.0`、ReBRAC `154.1`**）仍有明显差距。*（仅用 10 条单目示范的少样本基准如 DP3 与本仓库 255 条双目专家训练数据量相差 25 倍，不适宜同轴绘图，详见 [docs/comparisons.md](docs/comparisons.md#why-10-demo-few-shot-benchmarks-eg-dp3-are-excluded-from-the-bar-charts)。）*
-
-| 研究 | 数据与观测 | 评测方式 |
-|:---|:---|:---|
-| Theia / CortexBench | 单路 RGB 与本体状态，每项任务 100 条示范（标称环境） | 每项 MuJoCo 任务跨 3 个训练种子共 75 次评测 |
-| ReBRAC | 45 维全状态观测（含笔位姿与速度），D4RL Adroit v1 | 论文重跑方法取 10 个训练种子的最终评测结果 |
-| DINO-JEPA Pen | 双视角 RGB 与 24 维静态关节角，300 专家 + 70 失败/诱饵（85/15 划分）+ 训练期 3D 辅助头 | 同一份权重：标称 20 回合、视觉 DR `1.0` 50 回合、L3 压测 30 回合 |
-
-[数据出处、指标定义及绘图方法](docs/comparisons.md) · [CortexBench 评测协议](https://arxiv.org/abs/2303.18240)
-
 ## 模型架构
 
 ![PiPER 的双视角 DINOv2 编码器、位姿和速度分支、流匹配策略、JEPA 预测器与评估头](docs/media/dino_jepa_architecture.svg)
 
-**图 4　PiPER 网络结构。** 蓝色、琥珀色、紫色分别表示视觉、位姿和速度。实线表示特征传递，虚线表示条件输入。[打开矢量原图](docs/media/dino_jepa_architecture.svg)
+**图 2　PiPER 网络结构。** 蓝色、琥珀色、紫色分别表示视觉、位姿和速度。实线表示特征传递，虚线表示条件输入。[打开矢量原图](docs/media/dino_jepa_architecture.svg)
 
 两路图像共享 DINOv2-S/14 编码器，冻结第 0–7 个模块，微调第 8–11 个模块。每个视角合并图像块后保留 49 个空间 token。空间 softmax 为 PiPER 和搬球任务每个视角各增加 1 个关键点 token，为转笔任务每个视角各增加 2 个。
 
@@ -100,6 +75,8 @@
 
 ## 实验结果
 
+以下所有对比均为严格同条件下的受控实验：每组纯策略与 MPC 均使用完全相同的模型权重、观测输入、仿真环境与随机种子。因相机视角、示范轨迹数量、训练期辅助监督与成功判据各不相同，本仓库不列出非同条件的跨论文基线对比。
+
 ### 潜空间 MPC 消融实验
 
 **表 1　相同模型权重和评测种子下的控制器对比**
@@ -110,7 +87,7 @@
 
 PiPER 在全量随机化下的成功率提高了 **30 个百分点**。转笔在视觉随机化下的成功率均为 70%，但有一个回合仅纯策略成功，另一个回合仅 MPC 成功。
 
-[完整配对统计](docs/comparisons.md#paired-controller-comparison) · [PiPER 逐回合数据](docs/media/robustness_report_v5.json) · [搬球逐回合数据](docs/media/adroit/stage1_eval_report.json) · [转笔逐回合数据](docs/media/adroit_pen/stage1_eval_report.json)
+[受控评测协议与完整配对统计](docs/comparisons.md) · [PiPER 逐回合数据](docs/media/robustness_report_v5.json) · [搬球逐回合数据](docs/media/adroit/stage1_eval_report.json) · [转笔逐回合数据](docs/media/adroit_pen/stage1_eval_report.json)
 
 ### PiPER · 条件翻面支架摆放
 
@@ -200,7 +177,7 @@ PiPER 在全量随机化下的成功率提高了 **30 个百分点**。转笔在
 
 ![视觉随机化条件下，灵巧手逐步将蓝帽笔与目标对齐的六帧分镜](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
 
-**图 5　视觉随机化强度为 1.0 时的手内转笔。** 该示例来自 20 个种子的 MPC 评测。种子 50000 对应的回合累计对齐 52 步，最终笔轴与目标轴的余弦相似度为 0.985，D4RL 回报为 103.4。该回合中，MPC 每次都保留了策略给出的默认动作。
+**图 3　视觉随机化强度为 1.0 时的手内转笔。** 该示例来自 20 个种子的 MPC 评测。种子 50000 对应的回合累计对齐 52 步，最终笔轴与目标轴的余弦相似度为 0.985，D4RL 回报为 103.4。该回合中，MPC 每次都保留了策略给出的默认动作。
 
 [配对评测报告](docs/media/adroit_pen/stage1_eval_report.json) · [压力测试报告](docs/media/adroit_pen/stress_test_report.json) · [基准图](docs/media/adroit_pen/stage1_benchmark.png) · [训练曲线](docs/media/adroit_pen/stage1_training_curves.png)
 

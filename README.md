@@ -20,7 +20,6 @@
 
 <p align="center">
   <a href="#overview">Overview</a> ·
-  <a href="#published-comparisons">Published comparisons</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#results">Results</a> ·
   <a href="#getting-started">Getting Started</a> ·
@@ -49,35 +48,11 @@
 
 PiPER uses domain randomization (DR) for both appearance and physics. The Adroit runs above randomize appearance. Each task uses its own checkpoint and success criterion. The [hardware guide](deploy/README_DEPLOY_ZH.md) covers physical PiPER deployment.
 
-## Published comparisons
-
-Figures 2 and 3 place DINO-JEPA next to same-order-of-magnitude published benchmarks rather than 10-demo few-shot setups. **Blue rows** reproduce paper tables. **Green rows** use this repository’s reports. Because camera counts, demonstration sizes, auxiliary training supervision and success predicates still differ across studies, cross-paper figures show where each system sits under its own protocol rather than a controlled ranking. For an exact controlled comparison at the same checkpoint and seeds, see [controller results](#results).
-
-### Visual imitation on Adroit (100-demo tier)
-
-![CortexBench success for seven visual encoders on Pen and Relocate (100 single-view demos), alongside DINO-JEPA nominal and Visual DR 1.0 results.](docs/media/adroit_visual_comparison.svg)
-
-**Figure 2. Visual encoders on two Adroit tasks.** In [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20) (100 single-view demonstrations with behavior cloning), Pen success spans **68.0%–81.3%** (`DINOv2-S`: `77.33%`, `Theia-S`: `81.33%`), and Relocate spans **24.0%–58.7%** (`DINOv2-S`: `36.00%`, `R3M`: `58.67%`). Using two RGB views, joint angles and train-only 3D auxiliary heads, DINO-JEPA lands **in the same tier as mainstream visual encoders on Pen** (`65–70%` nominal, `80%` on 50-seed Visual DR `1.0` with `0/50` drops), while scoring substantially higher on **Relocate** (`95%` nominal, `98%` on 50-seed Visual DR `1.0`).
-
-### Adroit Pen: visual-tier success and state-based D4RL return
-
-![Left, Adroit Pen success rates from Theia Table 12 (100 demos, clean) versus DINO-JEPA across Nominal, Visual DR 1.0 and L3 5-way OOD. Right, D4RL pen-expert normalized returns for state-based offline RL from ReBRAC Table 4 versus pure-vision DINO-JEPA.](docs/media/pen_public_comparison.svg)
-
-**Figure 3. Adroit Pen against 100-demo visual imitation and state-based offline RL.** Left: compared with [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20) (`73%–81%` for top encoders under clean nominal rendering), DINO-JEPA does **not** claim to break the clean Pen success ceiling (`70%` nominal); its distinctive evidence is maintaining **80% (`0/50` drops)** under Visual DR `1.0` and **50% (`3.3%` drop)** under 5-way L3 physical + visual shifts. Right: compared with state-based offline RL on D4RL `pen-expert` ([ReBRAC, Table 4](https://arxiv.org/pdf/2305.09836#page=6)), pure-vision DINO-JEPA (**100.9** nominal, **107.5** Visual DR `1.0`, zero pen pose or velocity inputs) matches state-based **CQL (`107.0`)** and exceeds state-based **BC (`85.1`)**, while remaining clearly below top state-based offline RL (**IQL `133.6`**, **TD3+BC `146.0`**, **ReBRAC `154.1`**). *(10-demo single-view few-shot baselines such as DP3 are intentionally omitted from the bar charts to avoid an unfair 25× data-scale comparison; see [docs/comparisons.md](docs/comparisons.md#why-10-demo-few-shot-benchmarks-eg-dp3-are-excluded-from-the-bar-charts).)*
-
-| Study | Data and observations | Evaluation unit |
-|:---|:---|:---|
-| Theia / CortexBench | 1 RGB view + proprioception, 100 demonstrations per task (nominal) | 75 runs across 3 training seeds per MuJoCo task |
-| ReBRAC | Full 45-D state observations (incl. pen pose/vel), D4RL Adroit v1 | Final evaluation over 10 training seeds for rerun methods |
-| DINO-JEPA Pen | 2 RGB views + 24 static joint angles, 300 expert + 70 fail/decoy eps (85/15 split) + train-only 3D aux heads | One checkpoint: 20 nominal, 50 Visual DR `1.0`, or 30 L3 OOD trials |
-
-[Data sources, metric definitions and figure generation](docs/comparisons.md) · [CortexBench protocol](https://arxiv.org/abs/2303.18240)
-
 ## Architecture
 
 ![The PiPER model with dual-view DINOv2 features, pose and velocity encoders, flow-matching policy, JEPA predictor and critic heads.](docs/media/dino_jepa_architecture.svg)
 
-**Figure 4. PiPER network.** Blue, amber and violet indicate vision, pose and velocity. Solid arrows carry features and dashed arrows indicate conditioning. [Open the vector figure](docs/media/dino_jepa_architecture.svg)
+**Figure 2. PiPER network.** Blue, amber and violet indicate vision, pose and velocity. Solid arrows carry features and dashed arrows indicate conditioning. [Open the vector figure](docs/media/dino_jepa_architecture.svg)
 
 Each view passes through a shared DINOv2-S/14 encoder. Blocks 0–7 stay frozen and blocks 8–11 are fine-tuned. Patch merging produces 49 spatial tokens per view. Spatial softmax adds one keypoint token per view on PiPER and Relocate, or two on Pen.
 
@@ -100,6 +75,8 @@ The [training objective](models/losses.py) combines latent prediction, flow matc
 
 ## Results
 
+All comparisons below are strictly controlled: each policy–MPC pair evaluates the exact same checkpoint, sensors, environment, and seeds. External cross-paper baselines trained under different camera counts, demonstration sizes, auxiliary supervision, or success criteria are intentionally omitted.
+
 ### Latent MPC ablation
 
 **Table 1. Controller performance with matched checkpoints and evaluation seeds**
@@ -110,7 +87,7 @@ Each row uses the same 20 seeds for both controllers. The direct policy executes
 
 PiPER gained **30 percentage points** under full randomization. On Pen with visual randomization, both controllers succeeded in 70% of trials, with one success unique to each controller.
 
-[Full paired counts](docs/comparisons.md#paired-controller-comparison) · [PiPER episodes](docs/media/robustness_report_v5.json) · [Relocate episodes](docs/media/adroit/stage1_eval_report.json) · [Pen episodes](docs/media/adroit_pen/stage1_eval_report.json)
+[Controlled protocols & full paired counts](docs/comparisons.md) · [PiPER episodes](docs/media/robustness_report_v5.json) · [Relocate episodes](docs/media/adroit/stage1_eval_report.json) · [Pen episodes](docs/media/adroit_pen/stage1_eval_report.json)
 
 ### PiPER · Conditional Bracket Placement
 
@@ -200,7 +177,7 @@ The [L3 test](adroit_pen/eval/stress_test.py) combines visual DR 1.5, 1.4× pen 
 
 ![Six snapshots of the hand aligning the blue-capped pen with its target under visual randomization.](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
 
-**Figure 5. Pen reorientation under visual DR 1.0.** In the 20-seed MPC suite, seed 50000 accumulated 52 aligned steps, a final axis cosine of 0.985 and a D4RL return of 103.4. MPC kept the policy proposal at every replan in this example.
+**Figure 3. Pen reorientation under visual DR 1.0.** In the 20-seed MPC suite, seed 50000 accumulated 52 aligned steps, a final axis cosine of 0.985 and a D4RL return of 103.4. MPC kept the policy proposal at every replan in this example.
 
 [Paired report](docs/media/adroit_pen/stage1_eval_report.json) · [Stress test](docs/media/adroit_pen/stress_test_report.json) · [Benchmark plot](docs/media/adroit_pen/stage1_benchmark.png) · [Training curves](docs/media/adroit_pen/stage1_training_curves.png)
 
