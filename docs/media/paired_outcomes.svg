@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="302" viewBox="0 0 1120 302" role="img" aria-labelledby="title desc">
+<title id="title">Latent MPC ablation</title><desc id="desc">Policy and MPC success on 20 matched trials per condition. Change is in percentage points.</desc>
+<style>text{font-family:Arial,"Liberation Sans",sans-serif}.title{font-family:"Times New Roman","Liberation Serif",serif}</style>
+<rect x="0" y="0" width="1120" height="302" fill="white"/>
+<path d="M20 8L1100 8" stroke="#142B40" stroke-width="2"/>
+<path d="M20 293L1100 293" stroke="#142B40" stroke-width="2"/>
+<path d="M20 58L1100 58" stroke="#142B40" stroke-width="1"/>
+<text x="32" y="41" text-anchor="start" fill="#142B40" font-size="21" font-weight="bold" class="title">Task</text>
+<text x="202" y="41" text-anchor="start" fill="#142B40" font-size="21" font-weight="bold" class="title">Condition</text>
+<text x="394" y="41" text-anchor="middle" fill="#142B40" font-size="21" font-weight="bold" class="title">Policy (K=1)</text>
+<text x="567" y="41" text-anchor="middle" fill="#142B40" font-size="21" font-weight="bold" class="title">MPC (K=20)</text>
+<text x="732" y="41" text-anchor="middle" fill="#142B40" font-size="21" font-weight="bold" class="title">Policy only</text>
+<text x="878" y="41" text-anchor="middle" fill="#142B40" font-size="21" font-weight="bold" class="title">MPC only</text>
+<text x="1026" y="41" text-anchor="middle" fill="#142B40" font-size="21" font-weight="bold" class="title">Change (pp)</text>
+<text x="32" y="90" text-anchor="start" fill="#142B40" font-size="23" class="title">PiPER</text>
+<text x="202" y="90" text-anchor="start" fill="#142B40" font-size="23" class="title">Full DR</text>
+<text x="394" y="90" text-anchor="middle" fill="#142B40" font-size="23" class="title">10/20 (50%)</text>
+<text x="567" y="90" text-anchor="middle" fill="#142B40" font-size="23" class="title">16/20 (80%)</text>
+<text x="732" y="90" text-anchor="middle" fill="#142B40" font-size="23" class="title">1</text>
+<text x="878" y="90" text-anchor="middle" fill="#142B40" font-size="23" class="title">7</text>
+<text x="1026" y="90" text-anchor="middle" fill="#142B40" font-size="23" font-weight="bold" class="title">+30</text>
+<text x="32" y="136" text-anchor="start" fill="#142B40" font-size="23" class="title">Adroit Relocate</text>
+<text x="202" y="136" text-anchor="start" fill="#142B40" font-size="23" class="title">Nominal</text>
+<text x="394" y="136" text-anchor="middle" fill="#142B40" font-size="23" class="title">19/20 (95%)</text>
+<text x="567" y="136" text-anchor="middle" fill="#142B40" font-size="23" class="title">19/20 (95%)</text>
+<text x="732" y="136" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="878" y="136" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="1026" y="136" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="32" y="182" text-anchor="start" fill="#142B40" font-size="23" class="title">Adroit Relocate</text>
+<text x="202" y="182" text-anchor="start" fill="#142B40" font-size="23" class="title">Visual DR</text>
+<text x="394" y="182" text-anchor="middle" fill="#142B40" font-size="23" class="title">20/20 (100%)</text>
+<text x="567" y="182" text-anchor="middle" fill="#142B40" font-size="23" class="title">20/20 (100%)</text>
+<text x="732" y="182" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="878" y="182" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="1026" y="182" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="32" y="228" text-anchor="start" fill="#142B40" font-size="23" class="title">Adroit Pen</text>
+<text x="202" y="228" text-anchor="start" fill="#142B40" font-size="23" class="title">Nominal</text>
+<text x="394" y="228" text-anchor="middle" fill="#142B40" font-size="23" class="title">13/20 (65%)</text>
+<text x="567" y="228" text-anchor="middle" fill="#142B40" font-size="23" class="title">14/20 (70%)</text>
+<text x="732" y="228" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+<text x="878" y="228" text-anchor="middle" fill="#142B40" font-size="23" class="title">1</text>
+<text x="1026" y="228" text-anchor="middle" fill="#142B40" font-size="23" font-weight="bold" class="title">+5</text>
+<text x="32" y="274" text-anchor="start" fill="#142B40" font-size="23" class="title">Adroit Pen</text>
+<text x="202" y="274" text-anchor="start" fill="#142B40" font-size="23" class="title">Visual DR</text>
+<text x="394" y="274" text-anchor="middle" fill="#142B40" font-size="23" class="title">14/20 (70%)</text>
+<text x="567" y="274" text-anchor="middle" fill="#142B40" font-size="23" class="title">14/20 (70%)</text>
+<text x="732" y="274" text-anchor="middle" fill="#142B40" font-size="23" class="title">1</text>
+<text x="878" y="274" text-anchor="middle" fill="#142B40" font-size="23" class="title">1</text>
+<text x="1026" y="274" text-anchor="middle" fill="#142B40" font-size="23" class="title">0</text>
+</svg>

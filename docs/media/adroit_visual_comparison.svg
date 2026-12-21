@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="534" viewBox="0 0 1120 534" role="img" aria-labelledby="title desc">
+<title id="title">Visual imitation on Adroit</title><desc id="desc">Theia Table 12 and independent nominal DINO-JEPA runs. Each column shows success percentages under the corresponding study protocol.</desc>
+<style>text{font-family:Arial,"Liberation Sans",sans-serif}.title{font-family:"Times New Roman","Liberation Serif",serif}</style>
+<rect x="0" y="0" width="1120" height="534" fill="white"/>
+<path d="M20 8L1100 8" stroke="#142B40" stroke-width="2"/>
+<path d="M20 525L1100 525" stroke="#142B40" stroke-width="2"/>
+<text x="23" y="45" text-anchor="start" fill="#142B40" font-size="31" font-weight="bold" class="title">Adroit visual imitation</text>
+<text x="1096" y="42" text-anchor="end" fill="#465F74" font-size="19">Success rate (%)   /   Separate evaluation protocols</text>
+<path d="M20 61L1100 61" stroke="#C1D0DC" stroke-width="1"/>
+<text x="26" y="92" text-anchor="start" fill="#243E53" font-size="20" font-weight="bold">Visual encoder</text>
+<text x="256" y="92" text-anchor="start" fill="#142B40" font-size="22" font-weight="bold" class="title">Pen reorientation</text>
+<text x="256" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">0</text>
+<path d="M256 126L256 368" stroke="#C1D0DC" stroke-width="1.4"/>
+<text x="324.5" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">25</text>
+<path d="M324.5 126L324.5 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="393" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">50</text>
+<path d="M393 126L393 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="461.5" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">75</text>
+<path d="M461.5 126L461.5 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="530" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">100</text>
+<path d="M530 126L530 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="693" y="92" text-anchor="start" fill="#142B40" font-size="22" font-weight="bold" class="title">Ball relocation</text>
+<text x="693" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">0</text>
+<path d="M693 126L693 368" stroke="#C1D0DC" stroke-width="1.4"/>
+<text x="761.5" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">25</text>
+<path d="M761.5 126L761.5 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="830" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">50</text>
+<path d="M830 126L830 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="898.5" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">75</text>
+<path d="M898.5 126L898.5 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<text x="967" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">100</text>
+<path d="M967 126L967 368" stroke="#E7EEF4" stroke-width="1.4"/>
+<path d="M675 76L675 368" stroke="#C1D0DC" stroke-width="1"/>
+<text x="26" y="119" text-anchor="start" fill="#465F74" font-size="17">CortexBench  ·  75 runs</text>
+<text x="26" y="151" text-anchor="start" fill="#243E53" font-size="19.5">CLIP-L</text>
+<rect x="256" y="137" width="200.924" height="14" fill="#35699C"/>
+<path d="M434.1 144L479.748 144" stroke="#142B40" stroke-width="2"/>
+<path d="M434.1 139L434.1 149" stroke="#142B40" stroke-width="2"/>
+<path d="M479.748 139L479.748 149" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="150.5" text-anchor="end" fill="#142B40" font-size="18">73.33 ± 8.33</text>
+<rect x="693" y="137" width="102.284" height="14" fill="#35699C"/>
+<path d="M778.543 144L812.026 144" stroke="#142B40" stroke-width="2"/>
+<path d="M778.543 139L778.543 149" stroke="#142B40" stroke-width="2"/>
+<path d="M812.026 139L812.026 149" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="150.5" text-anchor="end" fill="#142B40" font-size="18">37.33 ± 6.11</text>
+<text x="26" y="186" text-anchor="start" fill="#243E53" font-size="19.5">DINOv2-S</text>
+<rect x="256" y="172" width="211.884" height="14" fill="#35699C"/>
+<path d="M455.225 179L480.543 179" stroke="#142B40" stroke-width="2"/>
+<path d="M455.225 174L455.225 184" stroke="#142B40" stroke-width="2"/>
+<path d="M480.543 174L480.543 184" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="185.5" text-anchor="end" fill="#142B40" font-size="18">77.33 ± 4.62</text>
+<rect x="693" y="172" width="98.64" height="14" fill="#35699C"/>
+<path d="M780.68 179L802.6 179" stroke="#142B40" stroke-width="2"/>
+<path d="M780.68 174L780.68 184" stroke="#142B40" stroke-width="2"/>
+<path d="M802.6 174L802.6 184" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="185.5" text-anchor="end" fill="#142B40" font-size="18">36.00 ± 4.00</text>
+<text x="26" y="221" text-anchor="start" fill="#243E53" font-size="19.5">MVP-L-sp</text>
+<rect x="256" y="207" width="211.884" height="14" fill="#35699C"/>
+<path d="M434.401 214L501.367 214" stroke="#142B40" stroke-width="2"/>
+<path d="M434.401 209L434.401 219" stroke="#142B40" stroke-width="2"/>
+<path d="M501.367 209L501.367 219" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="220.5" text-anchor="end" fill="#142B40" font-size="18">77.33 ± 12.22</text>
+<rect x="693" y="207" width="73.0758" height="14" fill="#35699C"/>
+<path d="M734.429 214L797.723 214" stroke="#142B40" stroke-width="2"/>
+<path d="M734.429 209L734.429 219" stroke="#142B40" stroke-width="2"/>
+<path d="M797.723 209L797.723 219" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="220.5" text-anchor="end" fill="#142B40" font-size="18">26.67 ± 11.55</text>
+<text x="26" y="256" text-anchor="start" fill="#243E53" font-size="19.5">R3M</text>
+<rect x="256" y="242" width="200.924" height="14" fill="#35699C"/>
+<path d="M450.595 249L463.254 249" stroke="#142B40" stroke-width="2"/>
+<path d="M450.595 244L450.595 254" stroke="#142B40" stroke-width="2"/>
+<path d="M463.254 244L463.254 254" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="255.5" text-anchor="end" fill="#142B40" font-size="18">73.33 ± 2.31</text>
+<rect x="693" y="242" width="160.756" height="14" fill="#35699C"/>
+<path d="M841.097 249L866.415 249" stroke="#142B40" stroke-width="2"/>
+<path d="M841.097 244L841.097 254" stroke="#142B40" stroke-width="2"/>
+<path d="M866.415 244L866.415 254" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="255.5" text-anchor="end" fill="#142B40" font-size="18">58.67 ± 4.62</text>
+<text x="26" y="291" text-anchor="start" fill="#243E53" font-size="19.5">Theia-B</text>
+<rect x="256" y="277" width="215.556" height="14" fill="#35699C"/>
+<path d="M465.226 284L477.885 284" stroke="#142B40" stroke-width="2"/>
+<path d="M465.226 279L465.226 289" stroke="#142B40" stroke-width="2"/>
+<path d="M477.885 279L477.885 289" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="290.5" text-anchor="end" fill="#142B40" font-size="18">78.67 ± 2.31</text>
+<rect x="693" y="277" width="127.876" height="14" fill="#35699C"/>
+<path d="M814.546 284L827.205 284" stroke="#142B40" stroke-width="2"/>
+<path d="M814.546 279L814.546 289" stroke="#142B40" stroke-width="2"/>
+<path d="M827.205 279L827.205 289" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="290.5" text-anchor="end" fill="#142B40" font-size="18">46.67 ± 2.31</text>
+<text x="26" y="326" text-anchor="start" fill="#243E53" font-size="19.5">Theia-S</text>
+<rect x="256" y="312" width="222.844" height="14" fill="#35699C"/>
+<path d="M472.515 319L485.174 319" stroke="#142B40" stroke-width="2"/>
+<path d="M472.515 314L472.515 324" stroke="#142B40" stroke-width="2"/>
+<path d="M485.174 314L485.174 324" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="325.5" text-anchor="end" fill="#142B40" font-size="18">81.33 ± 2.31</text>
+<rect x="693" y="312" width="138.836" height="14" fill="#35699C"/>
+<path d="M815.094 319L848.577 319" stroke="#142B40" stroke-width="2"/>
+<path d="M815.094 314L815.094 324" stroke="#142B40" stroke-width="2"/>
+<path d="M848.577 314L848.577 324" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="325.5" text-anchor="end" fill="#142B40" font-size="18">50.67 ± 6.11</text>
+<text x="26" y="361" text-anchor="start" fill="#243E53" font-size="19.5">VC-1-L-sp</text>
+<rect x="256" y="347" width="186.32" height="14" fill="#35699C"/>
+<path d="M442.32 354L442.32 354" stroke="#142B40" stroke-width="2"/>
+<path d="M442.32 349L442.32 359" stroke="#142B40" stroke-width="2"/>
+<path d="M442.32 349L442.32 359" stroke="#142B40" stroke-width="2"/>
+<text x="659" y="360.5" text-anchor="end" fill="#142B40" font-size="18">68.00 ± 0.00</text>
+<rect x="693" y="347" width="65.76" height="14" fill="#35699C"/>
+<path d="M736.84 354L780.68 354" stroke="#142B40" stroke-width="2"/>
+<path d="M736.84 349L736.84 359" stroke="#142B40" stroke-width="2"/>
+<path d="M780.68 349L780.68 359" stroke="#142B40" stroke-width="2"/>
+<text x="1096" y="360.5" text-anchor="end" fill="#142B40" font-size="18">24.00 ± 8.00</text>
+<rect x="20" y="380" width="1080" height="102" fill="#E9F5F2"/>
+<text x="26" y="405" text-anchor="start" fill="#13746C" font-size="19" font-weight="bold">DINO-JEPA   /   Nominal simulation, 20 episodes per task</text>
+<text x="26" y="437" text-anchor="start" fill="#142B40" font-size="19">Policy</text>
+<rect x="256" y="424" width="274" height="14" fill="#CDDFDE"/>
+<rect x="256" y="424" width="178.1" height="14" fill="#13746C"/>
+<text x="621" y="437.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">65</text>
+<text x="622" y="437" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<rect x="693" y="424" width="274" height="14" fill="#CDDFDE"/>
+<rect x="693" y="424" width="260.3" height="14" fill="#13746C"/>
+<text x="1058" y="437.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">95</text>
+<text x="1059" y="437" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<text x="26" y="470" text-anchor="start" fill="#142B40" font-size="19">Latent MPC</text>
+<rect x="256" y="457" width="274" height="14" fill="#CDDFDE"/>
+<rect x="256" y="457" width="191.8" height="14" fill="#13746C"/>
+<text x="621" y="470.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">70</text>
+<text x="622" y="470" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<rect x="693" y="457" width="274" height="14" fill="#CDDFDE"/>
+<rect x="693" y="457" width="260.3" height="14" fill="#13746C"/>
+<text x="1058" y="470.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">95</text>
+<text x="1059" y="470" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<text x="26" y="511" text-anchor="start" fill="#465F74" font-size="17">Shang et al., Theia, Table 12. Whiskers show the published ± values. Local rates use one checkpoint per task.</text>
+</svg>

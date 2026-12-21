@@ -5,39 +5,53 @@
   <a href="../README_ZH.md">简体中文主文档</a>
 </p>
 
-Validates **`DINO-JEPA`** (`45.91M` params, Pure-Transformer, zero BatchNorm) on the classic 24-DoF pure in-hand dexterous manipulation benchmark **`AdroitHandPen-v1`** (fixed wrist, five-finger gaiting to reorient a pen to arbitrary 3D target orientations in live MuJoCo 4.2 physics—strictly from dual-view RGB + static finger joint angles, with zero pen pose or velocity inputs).
+The 45.91 M parameter DINO-JEPA model controls a Shadow Hand in MuJoCo 4.2. The goal is to align a pen with a target orientation while keeping it in hand. The policy takes two RGB views and 24 joint angles, including [two wrist and 22 finger joints](configs/config.py). It receives no pen pose, target pose or joint velocities.
 
-![AdroitPen-DINO-JEPA Benchmark Summary](../docs/media/adroit_pen/stage1_benchmark.png)
+![Adroit Pen learning and evaluation summary](../docs/media/adroit_pen/stage1_benchmark.png)
 
-## Key Architecture Adaptation
-- **94° Orthogonal Stereo Close-Up Views (`192×192×3`)**: `pen_top` (overhead palm) + `pen_side` (oblique side) shared through `DINOv2-S/14` (`blocks 0–7` frozen, `8–11 + norm` fine-tuned) to eliminate 3D pen pitch/orientation ambiguity under finger occlusion.
-- **103-Token Structured Latent Space (Zero BatchNorm)**: Lossless `2×2` Swin patch merging (`49` spatial tokens/view) + `2` `SpatialSoftmax2D` keypoint tokens/view = **`102` pure visual tokens** (`Z_vis`, slots `0..101`), plus `1` strictly isolated `static_prop (24D)` token (`qpos[0:24]` ONLY) at slot `102`. Joint velocity `qvel` never enters the encoder, policy, critics, or MPC (**`VelSens = 0.00000`**).
-- **Pure-Visual 3D Pen Geometry & Anti-Drop Supervision (Train-Only)**: Attached strictly to `Z_vis` (zero proprio leakage): on held-out validation episodes (`56` unseen eps), achieves **`7.3 mm`** 3D pen position error, **`2.5°`** pen axis orientation error, **`2.2°`** target pen orientation error, **`100.0%`** in-hand accuracy, **`98.1%`** visual failure/decoy accuracy, and **`0.965`** multi-horizon JEPA cosine (`k ∈ {1, 2, 4, 8}`).
-- **Fast Receding-Horizon Finger Gaiting (`chunk=12`, `stride=4`) + CUDA-Graph `PenJEPAMPC`**: Flow-Matching DiT with `1.5×` temporal loss weight on immediate steps `k=0..3` and anti-copycat proprio noise/dropout. End-to-end GPU latency: **`16–17 ms`** (`K=1` policy) / **`29–30 ms`** (`K=20` multi-horizon JEPA-MPC).
-- **Anti-Reward-Hacking Decoy Inoculation**: Dataset (`0.96 GB`, `370` live MuJoCo 4.2 episodes) combines `300` verified live replays of `farama-minari/D4RL:pen/expert-v2`, `35` live dropped/misaligned failures, and `35` empty-hand & wrong-angle decoys.
+## Model and training data
 
-## Verified Closed-Loop Results (`stage1_best.pt`, 4,000 Steps, ~49 Min on 1× 20 GB GPU)
+- **Vision.** The top and side cameras provide 192 × 192 RGB images. They share a DINOv2-S/14 backbone. Blocks 0–7 are frozen, while blocks 8–11 and the final normalization layer are fine-tuned.
+- **Representation.** Each view contributes 49 merged patch tokens and two spatial softmax keypoint tokens. The [encoder](models/jepa_pen.py) adds one token for the current joint angles to the 102 visual tokens. The policy reads three frames of vision and the current pose, for 307 tokens in total.
+- **Visual supervision.** On 56 validation episodes, the visual heads achieved 7.3 mm pen position error, 2.5° pen axis error and 2.2° target axis error. In-hand classification accuracy was 100% and failure detection accuracy was 98.1%. Mean JEPA cosine similarity was 0.965 over horizons of 1, 2, 4 and 8 steps.
+- **Control.** The flow-matching policy proposes 12 actions per sequence. Training weights the first four steps by a factor of 1.5. The [controller](models/mpc_controller.py) replans every four steps and can score 20 candidates using predicted states at steps 2, 4 and 8.
+- **Dataset.** The [builder](data/build_pen_dataset.py) combines 300 MuJoCo replays of Minari `D4RL/pen/expert-v2`, 35 drop or misalignment failures and 35 empty-hand or wrong-angle decoys. The 0.96 GB dataset is split by episode, stratified by trajectory subtype.
 
-| Suite (Unseen Seeds) | Episodes | DAPG-20 SR (`≥20`) | Strict-25 SR (`≥25`) | Any-Step SR | D4RL Score | Drop Rate | Aligned Steps | Replan Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `policy_only_clean` (`K=1`, `DR=0.0`) | 20 | 65.0% | 65.0% | 75.0% | 97.9 | 5.0% | 46.9 / 100 | 17.0 ms |
-| `jepa_mpc_clean` (`K=20`, `DR=0.0`) | 20 | **70.0%** (`+5.0%`) | **70.0%** | 80.0% | **100.9** | 5.0% | 48.8 / 100 | 30.2 ms |
-| `policy_only_dr` (`K=1`, `DR=1.0`) | 20 | 70.0% | 70.0% | 85.0% | 99.9 | **0.0%** | 48.2 / 100 | 16.3 ms |
-| `jepa_mpc_dr` (`K=20`, `DR=1.0`) | 20 | 70.0% | 70.0% | **90.0%** | 95.6 | **0.0%** | 45.6 / 100 | 29.3 ms |
-| **50-Seed Visual DR=1.0 (`Policy-Only`)** | **50** | **80.0% (40/50)** | **80.0%** | 88.0% | **106.9** | **0.0%** | **50.8 / 100** | — |
-| **50-Seed Visual DR=1.0 (`JEPA-MPC`)** | **50** | **80.0% (40/50)** | **80.0%** | 86.0% | **107.5** | **0.0%** | **50.8 / 100** | — |
-| **L3 5-Way Hard OOD (`DR=1.5`, `1.4×` mass, `0.60×` friction, `t=25` impulse, `0.06` noise)** | 30 | **50.0% (15/30)** | **50.0%** | 56.7% | **72.2** | **3.3%** | 32.5 / 100 | — |
+## Closed-loop results
 
-### Causal Sensitivity Probe & Anti-Reward-Hacking Audit
-- **Visual vs. Proprio Dominance (`sensitivity_probe.py`)**: **`6.51×`** at init grip (`t=0..10`), **`4.21×`** during mid-spin finger gaiting (`t=15..45`), **`3.17×`** during fine alignment (`t=50..85`), **`4.70×` overall**.
-- **Velocity Isolation (`VelSens`)**: **`0.00000`** (`max_abs = 0.00e+00`, exact zero).
-- **Decoy Audit (`stress_test.py`)**: Across `10` empty-hand curling decoys, `vis_V = 0.071`, `vis_Fail = 0.985`, `P(in_hand) = 0.000`; across `10` wrong-angle decoys, `vis_V = 0.173`, `vis_Fail = 0.671` (`OVERALL_AUDIT = PASS`).
+The archived evaluation uses `stage1_best.pt` at step 4,000 after approximately 49 minutes of training on one 20 GB GPU. The local [DAPG-20 and Strict-25 rules](env/adroit_pen_dualview_env.py) require at least 20 and 25 aligned steps, respectively, within a 100-step episode. A drop is recorded independently. The D4RL score measures normalized return.
 
-### Visual Evidence & Training Diagnostics
+| Condition | Controller | DAPG-20 | Strict-25 | Any aligned step | D4RL score | Drop rate | Mean aligned steps | Replan |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|
+| Nominal | Policy | 13/20 (65%) | 65% | 75% | 97.9 | 5% | 46.90 | 17.0 ms |
+| Nominal | MPC | 14/20 (70%) | 70% | 80% | 100.9 | 5% | 48.80 | 30.2 ms |
+| Visual DR 1.0 | Policy | 14/20 (70%) | 70% | 85% | 99.9 | 0% | 48.20 | 16.3 ms |
+| Visual DR 1.0 | MPC | 14/20 (70%) | 70% | 90% | 95.6 | 0% | 45.65 | 29.3 ms |
+| Visual DR 1.0 | Policy | **40/50 (80%)** | 80% | 88% | 106.9 | 0% | 50.80 | 16.2 ms |
+| Visual DR 1.0 | MPC | **40/50 (80%)** | 80% | 86% | 107.5 | 0% | 50.76 | 29.8 ms |
+| Combined shifts (L3) | Policy | 15/30 (50%) | 50% | 56.7% | 72.2 | 3.3% | 32.47 | 15.8 ms |
+| Combined shifts (L3) | MPC | 15/30 (50%) | 50% | 56.7% | 71.1 | 3.3% | 31.97 | 29.1 ms |
+
+The 50-seed visual suite uses a different set of initial conditions from the 20-seed suite. With MPC, two additional trials succeeded and two previously successful trials failed. The [L3 evaluation](eval/stress_test.py) combines visual DR 1.5, 1.4× mass, 0.6× friction, a mid-spin impulse at step 25 and action noise with standard deviation 0.06.
+
+## Published results on Adroit Pen
+
+![Pen success from DP3, normalized return from ReBRAC and separate DINO-JEPA results.](../docs/media/pen_public_comparison.svg)
+
+The left panel reports success rates from the [DP3 paper, Table II](https://arxiv.org/pdf/2403.03954#page=4). The right panel reports normalized returns on D4RL `pen-expert` from the [ReBRAC paper, Table 4](https://arxiv.org/pdf/2305.09836#page=6). The DINO-JEPA rows use one checkpoint and a different observation and evaluation protocol. See the [metric definitions](../docs/comparisons.md) and [visual encoder comparison](../README.md#published-comparisons) for details.
+
+## Input sensitivity and decoy trials
+
+- In the [sensitivity probe](eval/sensitivity_probe.py), swapping the two camera streams across episodes changed actions 4.70 times as much as swapping joint angles. The ratios were 6.51 during initial grip (steps 0–10), 4.21 during rotation (15–45) and 3.17 during alignment (50–85).
+- Swapping joint velocities produced zero change, consistent with the model’s input specification.
+- The [visual critic](eval/stress_test.py) assigned mean failure probabilities of 0.985 and 0.671 to ten empty-hand trials and ten wrong-angle trials, respectively. Mean values were 0.071 and 0.173. The predicted in-hand probability on empty-hand trials rounded to 0.000.
+
+## Videos and training diagnostics
+
 - [Stage 1 training curves](../docs/media/adroit_pen/stage1_training_curves.png) · [Dual-view camera preview](../docs/media/adroit_pen/pen_cam_preview.png)
 - [Clean rollout MP4](../docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS.mp4) · [Clean storyboard](../docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS_strip.png)
 - [Visual DR 1.0 rollout MP4](../docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [Visual DR 1.0 storyboard](../docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
-- Raw JSON reports: [Paired eval](../docs/media/adroit_pen/stage1_eval_report.json) · [Sensitivity probe](../docs/media/adroit_pen/sensitivity_probe.json) · [50-seed DR & L3 stress](../docs/media/adroit_pen/stress_test_report.json)
+- [Paired evaluation report](../docs/media/adroit_pen/stage1_eval_report.json) · [Sensitivity probe](../docs/media/adroit_pen/sensitivity_probe.json) · [50-seed DR & L3 stress](../docs/media/adroit_pen/stress_test_report.json)
 
 ## Quick Start
 
