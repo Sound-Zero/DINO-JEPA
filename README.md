@@ -11,6 +11,7 @@
   <a href="https://github.com/Sound-Zero/DINO-JEPA/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Weights-v1.0.0-2ea44f.svg" alt="Release v1.0.0"></a>
   <a href="https://developer.nvidia.com/isaac-sim"><img src="https://img.shields.io/badge/Isaac%20Sim-4.5-76b900.svg" alt="Isaac Sim 4.5"></a>
   <a href="adroit/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%2030--DoF-0077b6.svg" alt="MuJoCo Adroit 30-DoF"></a>
+  <a href="adroit_pen/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%20Pen%2024--DoF-6f42c1.svg" alt="MuJoCo Adroit Pen 24-DoF"></a>
 </p>
 
 <p align="center">
@@ -32,7 +33,7 @@
 ![Two PiPER sequences show a 180-degree flip and a direct transfer. Two synchronized views show the Adroit hand lifting a ball into a green target.](docs/media/dino_jepa_rollouts.png)
 
 > **Figure 1. Selected successful rollouts.** Time runs from left to right. **(a)** PiPER grasps the same 9.9 mm side feature in both initial orientations; only the upper sequence requires a 180° flip. **(b)** Both rows show the same Adroit episode from synchronized cameras.  
-> Videos: [180° flip](docs/media/full_dr_mpc_flip_ep2_PASS.mp4) · [Direct transfer](docs/media/full_dr_mpc_direct_ep1_PASS.mp4) · [Ball relocation](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4)
+> Videos: [180° flip](docs/media/full_dr_mpc_flip_ep2_PASS.mp4) · [Direct transfer](docs/media/full_dr_mpc_direct_ep1_PASS.mp4) · [Ball relocation](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4) · [In-hand pen spinning (DR)](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4)
 
 ## Overview
 
@@ -42,6 +43,7 @@ From two RGB camera views and current robot proprioception, the policy proposes 
 
 - **6-DOF AgileX PiPER (Isaac Sim 4.5 + real hardware):** Conditional bracket grasping and 180° reorientation. Under full visual and physical domain randomization, latent MPC completed **16/20 (80%)** placements versus **10/20 (50%)** for direct policy execution.
 - **30-DoF Shadow Hand (`AdroitHandRelocate-v1`, MuJoCo 4.2):** Dexterous ball relocation from vision without object coordinates in proprioception. Both controllers completed **20/20 (100%)** matched visually randomized trials, and MPC achieved **49/50 (98%)** on a separate 50-seed visual-DR test.
+- **24-DoF Shadow Hand (`AdroitHandPen-v1`, MuJoCo 4.2):** Pure in-hand pen spinning (fixed wrist, five-finger gaiting) from stereo RGB without pen pose or velocity in proprioception. On a 50-seed visual-DR test, MPC achieved **40/50 (80%)** DAPG-20 success, **107.5** D4RL normalized score (exceeding the `100.0` state-expert reference), and **0.0%** pen drops.
 
 ### Key Features
 
@@ -69,14 +71,14 @@ During training, the predictor matches future embeddings produced by a stop-grad
 
 At inference, the [model predictive controller](models/mpc_controller.py) (MPC) evaluates `20` candidate action chunks (including the deterministic policy output). For each candidate, the world model rolls out two consecutive 16-step transitions in latent space, scored by visual-only and full-state critics for progress and failure risk. The controller keeps the deterministic sequence unless an alternative satisfies the risk and score override thresholds (and preserves coated-face orientation on PiPER). The first `8` actions of the chosen sequence are executed before replanning.
 
-| Configuration | PiPER | Adroit |
-|:---|:---|:---|
-| Platform | AgileX PiPER (6 joints + parallel gripper) | Shadow Hand (6 wrist + 24 finger DoF) |
-| Simulator | Isaac Sim 4.5 with 240 Hz PhysX | MuJoCo 4.2, `AdroitHandRelocate-v1` |
-| Camera views | Overhead and wrist | Global and side |
-| Proprioception | 16 pose + 6 velocity inputs | 33 pose + 30 velocity inputs |
-| Action chunk | 16 steps × 7 controls | 16 steps × 30 controls |
-| Evaluated checkpoint | 44.95M parameters (Stage 2) | 45.17M parameters (Stage 1) |
+| Configuration | PiPER | Adroit Relocate | Adroit Pen |
+|:---|:---|:---|:---|
+| Platform | AgileX PiPER (6 joints + parallel gripper) | Shadow Hand (6 wrist + 24 finger DoF) | Shadow Hand (24-DoF pure in-hand, fixed wrist) |
+| Simulator | Isaac Sim 4.5 with 240 Hz PhysX | MuJoCo 4.2, `AdroitHandRelocate-v1` | MuJoCo 4.2, `AdroitHandPen-v1` |
+| Camera views | Overhead and wrist | Global and side | Overhead palm and 94° oblique side |
+| Proprioception | 16 pose + 6 velocity inputs | 33 pose + 30 velocity inputs | 24 static finger/wrist joints (zero velocity) |
+| Action chunk | 16 steps × 7 controls (stride 8) | 16 steps × 30 controls (stride 8) | 12 steps × 24 controls (stride 4) |
+| Evaluated checkpoint | 44.95M parameters (Stage 2) | 45.17M parameters (Stage 1) | 45.91M parameters (Stage 1) |
 
 ## Results
 
@@ -144,6 +146,39 @@ Reports & media: [Paired JSON](docs/media/adroit/stage1_eval_report.json) · [St
 - **Empty-hand audit ([stress test](adroit/eval/stress_test.py)):** Across `10` empty-hand decoy trials entering the target sphere without the ball, the visual critic output mean value `0.111`, failure probability `1.000`, and grasp probability `< 0.001`.
 
 [Nominal video](docs/media/adroit/jepa_mpc_clean_ep0_s50000_PASS.mp4) · [Nominal storyboard](docs/media/adroit/jepa_mpc_clean_ep0_s50000_PASS.png) · [Visual DR storyboard](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.png)
+
+</details>
+
+### Adroit Pen · 24-DoF In-Hand Pen Spinning
+
+The fixed-wrist Shadow Hand must spin a pen in-hand via five-finger gaiting to align within `7.5 cm` and `cos > 0.95` (`≤ 18.2°`) of a randomized 3D translucent green target orientation without dropping (`pen_z ≥ 7.5 cm`). The evaluated checkpoint (`45.91M` params) is taken from step `4,000` of Stage 1 offline training on `300` live MuJoCo 4.2 replays of `D4RL/pen/expert-v2`, `35` live dropped/misaligned failures, and `35` empty-hand/wrong-angle decoys (`< 1 GB` total). Pen pose, target pose, and joint velocities are strictly excluded from policy proprioception.
+
+**Table 3. Adroit Pen unseen-seed evaluation.** `DAPG-20` requires `≥ 20` aligned steps out of `100` (`Strict-25`: `≥ 25`). `D4RL` is the standard normalized return (`100.0` = state-based expert).
+
+| Condition | Controller | DAPG-20 / Strict-25 | D4RL Score | Drop Rate | Aligned Steps | Replan |
+|:---|:---|---:|---:|---:|---:|---:|
+| Nominal (20 seeds) | Policy (`K=1`) | 13/20 (65%) / 65% | 97.9 | 5.0% | 46.9 | 17.0 ms |
+| Nominal (20 seeds) | MPC (`K=20`) | **14/20 (70%)** / **70%** | **100.9** | 5.0% | **48.8** | 30.2 ms |
+| Visual DR `1.0` (20 seeds) | Policy (`K=1`) | 14/20 (70%) / 70% | 99.9 | **0.0%** | 48.2 | 16.3 ms |
+| Visual DR `1.0` (20 seeds) | MPC (`K=20`) | 14/20 (70%) / 70% | 95.6 | **0.0%** | 45.6 | 29.3 ms |
+| **Visual DR `1.0` (50 seeds)** | Policy (`K=1`) | **40/50 (80%)** / **80%** | 106.9 | **0.0%** | **50.8** | — |
+| **Visual DR `1.0` (50 seeds)** | MPC (`K=20`) | **40/50 (80%)** / **80%** | **107.5** | **0.0%** | **50.8** | — |
+| **L3 5-Way OOD (30 seeds)** | Policy / MPC | **15/30 (50%)** / **50%** | **72.2** / 71.1 | **3.3%** | 32.5 / 32.0 | — |
+
+On the paired nominal suite, MPC rescued `1` episode with `0` regressions (`+5.0 pp`, `D4RL 97.9 → 100.9`). On the independent **50-seed visual-DR test**, both controllers achieved **80.0% DAPG-20 / Strict-25** with **0/50 pen drops** and **D4RL 107.5** from raw pixels alone. Under simultaneous **L3 5-way OOD shocks** (`DR=1.5`, `1.4×` pen mass, `0.60×` finger friction, `t=25` mid-spin linear+angular impulse, and `σ=0.06` action noise), the controller retained **50.0% DAPG-20** with only **1/30 (3.3%)** drops.
+
+![Adroit Pen 180-degree in-hand spin under Visual DR 1.0](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
+
+Reports & media: [Paired JSON](docs/media/adroit_pen/stage1_eval_report.json) · [Stress test JSON](docs/media/adroit_pen/stress_test_report.json) · [Benchmark plot](docs/media/adroit_pen/stage1_benchmark.png) · [Training curves](docs/media/adroit_pen/stage1_training_curves.png)
+
+<details>
+<summary>Adroit Pen visual perception, causal sensitivity probe, decoy audit, and recordings</summary>
+
+- **Pure-visual 3D perception (unseen validation, zero proprio):** `7.3 mm` 3D pen position MAE, `2.5°` pen axis error, `2.2°` green target axis error, `100.0%` in-hand classification, `98.1%` visual failure detection, and `0.965` multi-horizon JEPA cosine (`k ∈ {1, 2, 4, 8}`).
+- **Input sensitivity ([probe report](docs/media/adroit_pen/sensitivity_probe.json)):** Swapping both camera views changed predicted actions by **6.51×** as much as swapping proprioception at initial grip (`t=0..10`), **4.21×** during mid-spin finger gaiting (`t=15..45`), **3.17×** during fine alignment (`t=50..85`), and **4.70×** overall. Swapping joint velocities produced exact **`0.00000`** action deflection.
+- **Anti-reward-hacking decoy audit ([stress test](adroit_pen/eval/stress_test.py)):** Across `10` empty-hand curling decoys, the visual critic output `vis_V = 0.071`, `vis_Fail = 0.985`, and `P(in_hand) = 0.000`; across `10` wrong-angle decoys (`trueCos = -0.80`), `vis_V = 0.173` and `vis_Fail = 0.671`.
+
+[Nominal video](docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS.mp4) · [Nominal storyboard](docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS_strip.png) · [Visual DR video](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [Camera preview](docs/media/adroit_pen/pen_cam_preview.png)
 
 </details>
 
@@ -231,7 +266,20 @@ python adroit/eval/sensitivity_probe.py --ckpt adroit/outputs/checkpoints/stage1
 python adroit/eval/stress_test.py
 ```
 
-### 3. Real-Robot Deployment (AgileX PiPER)
+### 3. Adroit Pen 24-DoF In-Hand Spinning (MuJoCo)
+
+Self-contained reproduction using MuJoCo and `farama-minari/D4RL:pen/expert-v2` (`< 1 GB` live dual-view dataset, see [adroit_pen/README.md](adroit_pen/README.md)):
+
+```bash
+python -m pip install -r adroit_pen/requirements_adroit_pen.txt
+python adroit_pen/data/build_pen_dataset.py
+python adroit_pen/train/train_stage1.py --max-steps 4000 --batch-size 32 --eval-every 500
+python adroit_pen/eval/sensitivity_probe.py
+python adroit_pen/eval/evaluate.py --episodes 20 --save-videos
+python adroit_pen/eval/stress_test.py
+```
+
+### 4. Real-Robot Deployment (AgileX PiPER)
 
 Hardware inference uses the released checkpoint, the [bundled URDF](assets/piper_description.urdf), and [NumPy forward kinematics](models/piper_fk.py)—**zero Isaac Sim dependencies**. Refer to [deploy/README_DEPLOY_ZH.md](deploy/README_DEPLOY_ZH.md) for camera mounting, CAN setup, and calibration.
 
@@ -261,11 +309,11 @@ Open `http://localhost:8765/` on the robot workstation.
 
 | Component | Source Files |
 |:---|:---|
-| Models | [PiPER network](models/jepa_lewam.py) · [Transformer blocks](models/transformer_blocks.py) · [Adroit network](adroit/models/jepa_adroit.py) |
-| Training | [Data loader](data/dataset.py) · [Losses & regularizers](models/losses.py) · [Offline training](train/train_jepa.py) · [Online RL / HG-DAgger](train/train_online_rl.py) |
-| Control & Deploy | [PiPER MPC](models/mpc_controller.py) · [Adroit MPC](adroit/models/mpc_controller.py) · [Hardware inference](deploy/inference.py) · [Web console](deploy/web_control_server.py) |
-| Simulation | [PiPER Isaac env](env/isaac_tabletop_env.py) · [Privileged expert](env/isaac_expert.py) · [Adroit MuJoCo env](adroit/env/adroit_dualview_env.py) |
-| Evaluation | [PiPER benchmark](eval/evaluate.py) · [Adroit benchmark](adroit/eval/evaluate.py) · [Reports & media](docs/media/) |
+| Models | [PiPER network](models/jepa_lewam.py) · [Transformer blocks](models/transformer_blocks.py) · [Adroit Relocate](adroit/models/jepa_adroit.py) · [Adroit Pen](adroit_pen/models/jepa_pen.py) |
+| Training | [Data loader](data/dataset.py) · [Losses & regularizers](models/losses.py) · [Offline training](train/train_jepa.py) · [Online RL / HG-DAgger](train/train_online_rl.py) · [Adroit Pen train](adroit_pen/train/train_stage1.py) |
+| Control & Deploy | [PiPER MPC](models/mpc_controller.py) · [Adroit MPC](adroit/models/mpc_controller.py) · [Adroit Pen MPC](adroit_pen/models/mpc_controller.py) · [Hardware inference](deploy/inference.py) · [Web console](deploy/web_control_server.py) |
+| Simulation | [PiPER Isaac env](env/isaac_tabletop_env.py) · [Privileged expert](env/isaac_expert.py) · [Adroit Relocate env](adroit/env/adroit_dualview_env.py) · [Adroit Pen env](adroit_pen/env/adroit_pen_dualview_env.py) |
+| Evaluation | [PiPER benchmark](eval/evaluate.py) · [Adroit Relocate eval](adroit/eval/evaluate.py) · [Adroit Pen eval](adroit_pen/eval/evaluate.py) · [Reports & media](docs/media/) |
 
 ## Citation
 

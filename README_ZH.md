@@ -11,6 +11,7 @@
   <a href="https://github.com/Sound-Zero/DINO-JEPA/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Weights-v1.0.0-2ea44f.svg" alt="Release v1.0.0"></a>
   <a href="https://developer.nvidia.com/isaac-sim"><img src="https://img.shields.io/badge/Isaac%20Sim-4.5-76b900.svg" alt="Isaac Sim 4.5"></a>
   <a href="adroit/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%2030--DoF-0077b6.svg" alt="MuJoCo Adroit 30-DoF"></a>
+  <a href="adroit_pen/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%20Pen%2024--DoF-6f42c1.svg" alt="MuJoCo Adroit Pen 24-DoF"></a>
 </p>
 
 <p align="center">
@@ -32,7 +33,7 @@
 ![PiPER 180度翻面与直接搬运，以及 Adroit 灵巧手双视角搬球演示](docs/media/dino_jepa_rollouts.png)
 
 > **图 1：部分成功 rollout 演示。** 时间从左向右推进。**(a)** 无论支架初始正放还是反放，PiPER 抓的都是同一个 9.9 mm 侧边特征，只有上面那组需要空中 180° 翻面。**(b)** 上下两行是同一回合 Adroit 灵巧手在不同视角下的同步画面。  
-> 演示视频：[180° 翻面](docs/media/full_dr_mpc_flip_ep2_PASS.mp4) · [直接搬运](docs/media/full_dr_mpc_direct_ep1_PASS.mp4) · [灵巧手搬球](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4)
+> 演示视频：[180° 翻面](docs/media/full_dr_mpc_flip_ep2_PASS.mp4) · [直接搬运](docs/media/full_dr_mpc_direct_ep1_PASS.mp4) · [灵巧手搬球](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4) · [手内转笔 (DR)](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4)
 
 ## 项目简介
 
@@ -42,6 +43,7 @@
 
 - **6 轴松灵 AgileX PiPER（Isaac Sim 4.5 仿真 + 真机）：** 工业支架抓取与条件 180° 空中翻面。在视觉和物理全量 Domain Randomization（DR）测试中，开启潜空间 MPC 完成了 **16/20（80%）** 次摆放，不开规划直接跑纯策略只完成了 **10/20（50%）**。
 - **30 自由度 Shadow Hand（`AdroitHandRelocate-v1`，MuJoCo 4.2）：** 纯视觉灵巧手搬球（本体输入中彻底屏蔽球和目标坐标）。同种子视觉随机化测试中，纯策略和 MPC 均达到 **20/20（100%）**；另一组 50 种子视觉 DR 验证中，MPC 达到 **49/50（98%）**。
+- **24 自由度 Shadow Hand（`AdroitHandPen-v1`，MuJoCo 4.2）：** 固定手腕纯手内五指转笔（本体输入彻底屏蔽笔位姿、目标朝向与关节速度）。在独立 50 种子视觉 DR 测试中，MPC 达到 **40/50（80%）** DAPG-20 成功率、**107.5** D4RL 归一化得分（纯双目 RGB 反超 100.0 全状态专家基准），且 **0.0%** 零掉笔。
 
 ### 核心设计
 
@@ -69,14 +71,14 @@
 
 推理时，[模型预测控制器（MPC）](models/mpc_controller.py)会评估 `20` 组候选动作序列（包含策略默认的确定性均值输出）。世界模型在潜空间里对每组候选连续推演两步 16 步跳跃，再交给纯视觉 critic 和全状态 critic 一起打分，估算进度和翻车风险。控制器默认执行确定性均值输出，只有某组候选同时满足风险门槛和得分增益门槛（在 PiPER 上还不能把朝上的涂层面翻反）才会切过去。选定后执行前 `8` 步动作，再重新规划。
 
-| 配置项 | PiPER | Adroit |
-|:---|:---|:---|
-| 机器人本体 | AgileX PiPER（6 轴 + 平行夹爪） | Shadow Hand（6 腕 + 24 指自由度） |
-| 仿真引擎 | Isaac Sim 4.5 + 240 Hz PhysX | MuJoCo 4.2，`AdroitHandRelocate-v1` |
-| 相机视角 | 顶视 + 腕视 | 全局 + 侧视 |
-| 本体输入（proprioception） | 16 维位姿 + 6 维速度 | 33 维位姿 + 30 维速度 |
-| 动作块（action chunk） | 16 步 × 7 维控制 | 16 步 × 30 维控制 |
-| 评测模型 | 44.95M 参数（Stage 2） | 45.17M 参数（Stage 1） |
+| 配置项 | PiPER | Adroit 搬球 | Adroit 转笔 |
+|:---|:---|:---|:---|
+| 机器人本体 | AgileX PiPER（6 轴 + 平行夹爪） | Shadow Hand（6 腕 + 24 指自由度） | Shadow Hand（24 自由度纯手内，手腕固定） |
+| 仿真引擎 | Isaac Sim 4.5 + 240 Hz PhysX | MuJoCo 4.2，`AdroitHandRelocate-v1` | MuJoCo 4.2，`AdroitHandPen-v1` |
+| 相机视角 | 顶视 + 腕视 | 全局 + 侧视 | 掌心俯视 + 94° 正交斜侧视 |
+| 本体输入（proprioception） | 16 维位姿 + 6 维速度 | 33 维位姿 + 30 维速度 | 24 维静态指腕关节角（零速度） |
+| 动作块（action chunk） | 16 步 × 7 维控制（步距 8） | 16 步 × 30 维控制（步距 8） | 12 步 × 24 维控制（步距 4） |
+| 评测模型 | 44.95M 参数（Stage 2） | 45.17M 参数（Stage 1） | 45.91M 参数（Stage 1） |
 
 ## 实验结果
 
@@ -144,6 +146,39 @@ Shadow Hand 灵巧手要把球搬到绿色目标 `10 cm` 以内并[连续稳住 
 - **空手诱饵审计（[压测脚本](adroit/eval/stress_test.py)）：** 10 次不抓球直接把空手伸进绿色目标区的测试中，纯视觉 critic 打出的平均价值只有 `0.111`，失败概率高达 `1.000`，抓取概率 `< 0.001`，有效杜绝“空手骗分”。
 
 [标称视频](docs/media/adroit/jepa_mpc_clean_ep0_s50000_PASS.mp4) · [标称分镜](docs/media/adroit/jepa_mpc_clean_ep0_s50000_PASS.png) · [视觉 DR 分镜](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.png)
+
+</details>
+
+### Adroit Pen · 24 自由度手内转笔
+
+固定手腕的 Shadow Hand 仅靠五指步态（finger gaiting）在掌心将细长笔旋转对齐随机 3D 半透明绿色目标朝向（距离 `< 7.5 cm` 且余弦 `> 0.95`，即倾角 `≤ 18.2°`）且不掉落（`pen_z ≥ 7.5 cm`）。评测权重（`45.91M` 参数）为 Stage 1 第 `4,000` 步 checkpoint，离线训练集仅 `< 1 GB`（`300` 条 MuJoCo 4.2 真物理回放 `D4RL/pen/expert-v2` + `35` 条真实掉笔/错位失败 + `35` 条空手/错向诱饵），策略输入彻底剔除笔位姿、目标朝向与关节速度。
+
+**表 3：Adroit Pen 未见种子闭环评测结果。** `DAPG-20` 要求 100 步内精准对齐 `≥ 20` 步（`Strict-25` 为 `≥ 25` 步）；`D4RL` 为行业标准归一化得分（`100.0` = 全状态专家基准）。
+
+| 测试条件 | 控制器 | DAPG-20 / Strict-25 | D4RL 得分 | 掉笔率 | 平均对齐步数 | 规划耗时 |
+|:---|:---|---:|---:|---:|---:|---:|
+| 标称环境（20 种子） | 纯策略（`K=1`） | 13/20 (65%) / 65% | 97.9 | 5.0% | 46.9 | 17.0 ms |
+| 标称环境（20 种子） | MPC（`K=20`） | **14/20 (70%)** / **70%** | **100.9** | 5.0% | **48.8** | 30.2 ms |
+| 视觉 DR `1.0`（20 种子） | 纯策略（`K=1`） | 14/20 (70%) / 70% | 99.9 | **0.0%** | 48.2 | 16.3 ms |
+| 视觉 DR `1.0`（20 种子） | MPC（`K=20`） | 14/20 (70%) / 70% | 95.6 | **0.0%** | 45.6 | 29.3 ms |
+| **视觉 DR `1.0`（50 种子）** | 纯策略（`K=1`） | **40/50 (80%)** / **80%** | 106.9 | **0.0%** | **50.8** | — |
+| **视觉 DR `1.0`（50 种子）** | MPC（`K=20`） | **40/50 (80%)** / **80%** | **107.5** | **0.0%** | **50.8** | — |
+| **L3 五重 OOD（30 种子）** | 纯策略 / MPC | **15/30 (50%)** / **50%** | **72.2** / 71.1 | **3.3%** | 32.5 / 32.0 | — |
+
+标称配对测试中，MPC 净挽救 `1` 局、零退化（`+5.0 pp`，`D4RL 97.9 → 100.9`）。在独立的 **50 种子视觉 DR 验证**中，纯视觉策略与 MPC 均拿到 **80.0% DAPG-20 / Strict-25**、**0/50 零掉笔**，D4RL 得分达 **107.5**。在 **L3 五重极限 OOD 压测**（`DR=1.5`、`1.4×` 笔重、`0.60×` 手指摩擦、`t=25` 空中外力冲击、`σ=0.06` 动作噪声）下依然稳守 **50.0% DAPG-20**，30 局仅掉笔 1 次（**3.3%**）。
+
+![Adroit Pen 视觉 DR 1.0 下纯视觉五指 180 度手内转笔分镜](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
+
+原始数据与图表：[配对评测 JSON](docs/media/adroit_pen/stage1_eval_report.json) · [压测报告 JSON](docs/media/adroit_pen/stress_test_report.json) · [基准图](docs/media/adroit_pen/stage1_benchmark.png) · [训练曲线](docs/media/adroit_pen/stage1_training_curves.png)
+
+<details>
+<summary>展开查看：Adroit Pen 纯视觉 3D 感知精度、敏感度探针、防骗分审计与录屏</summary>
+
+- **未见验证集纯视觉 3D 感知（零本体输入）：** 笔 3D 位置误差 `7.3 mm`、笔轴朝向误差 `2.5°`、绿目标笔朝向误差 `2.2°`、在手识别 `100.0%`、视觉失败判别 `98.1%`、多步长 JEPA 预测余弦 `0.965`（`k ∈ {1, 2, 4, 8}`）。
+- **输入敏感度探针（[probe 报告](docs/media/adroit_pen/sensitivity_probe.json)）：** 跨回合互换双目画面引起的动作变化幅度，起手抓握阶段（`t=0..10`）是互换本体的 **6.51 倍**，中段转笔（`t=15..45`）为 **4.21 倍**，精细对齐（`t=50..85`）为 **3.17 倍**，全阶段均值 **4.70 倍**；互换关节速度引起的动作偏差精确为 **`0.00000`**。
+- **空手与错向防骗分审计（[压测脚本](adroit_pen/eval/stress_test.py)）：** 10 例空手卷指诱饵测试中，纯视觉 critic 均值 `vis_V = 0.071`、`vis_Fail = 0.985`、`P(in_hand) = 0.000`；10 例错向诱饵（`trueCos = -0.80`）中 `vis_V = 0.173`、`vis_Fail = 0.671`。
+
+[标称视频](docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS.mp4) · [标称分镜](docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS_strip.png) · [视觉 DR 视频](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [双视角相机预览](docs/media/adroit_pen/pen_cam_preview.png)
 
 </details>
 
@@ -231,7 +266,20 @@ python adroit/eval/sensitivity_probe.py --ckpt adroit/outputs/checkpoints/stage1
 python adroit/eval/stress_test.py
 ```
 
-### 3. PiPER 真机部署（AgileX PiPER + 双目 D435）
+### 3. Adroit Pen 24 自由度手内转笔仿真（MuJoCo）
+
+基于 MuJoCo 与 `farama-minari/D4RL:pen/expert-v2`，全套双视角真物理数据集仅 `< 1 GB`，开箱即跑（详见 [adroit_pen/README.md](adroit_pen/README.md)）：
+
+```bash
+python -m pip install -r adroit_pen/requirements_adroit_pen.txt
+python adroit_pen/data/build_pen_dataset.py
+python adroit_pen/train/train_stage1.py --max-steps 4000 --batch-size 32 --eval-every 500
+python adroit_pen/eval/sensitivity_probe.py
+python adroit_pen/eval/evaluate.py --episodes 20 --save-videos
+python adroit_pen/eval/stress_test.py
+```
+
+### 4. PiPER 真机部署（AgileX PiPER + 双目 D435）
 
 真机推理只需发布权重、仓库自带的 [URDF](assets/piper_description.urdf) 和 [NumPy 正运动学](models/piper_fk.py)，**完全不依赖 Isaac Sim**。相机安装位置、CAN 配置与标定细节详见 [deploy/README_DEPLOY_ZH.md](deploy/README_DEPLOY_ZH.md)。
 
@@ -261,11 +309,11 @@ python deploy/web_control_server.py --port 8765 --can can0 --top-serial "$TOP_SE
 
 | 模块 | 对应源码 |
 |:---|:---|
-| 模型结构 | [PiPER 网络](models/jepa_lewam.py) · [Transformer 基础模块](models/transformer_blocks.py) · [Adroit 网络](adroit/models/jepa_adroit.py) |
-| 训练管线 | [数据加载](data/dataset.py) · [损失与正则](models/losses.py) · [离线训练](train/train_jepa.py) · [在线 RL / HG-DAgger](train/train_online_rl.py) |
-| 控制与部署 | [PiPER MPC](models/mpc_controller.py) · [Adroit MPC](adroit/models/mpc_controller.py) · [真机推理引擎](deploy/inference.py) · [Web 控制台](deploy/web_control_server.py) |
-| 仿真环境 | [PiPER Isaac 环境](env/isaac_tabletop_env.py) · [特权专家轨迹](env/isaac_expert.py) · [Adroit MuJoCo 环境](adroit/env/adroit_dualview_env.py) |
-| 评测脚本 | [PiPER 基准](eval/evaluate.py) · [Adroit 基准](adroit/eval/evaluate.py) · [报告与录屏](docs/media/) |
+| 模型结构 | [PiPER 网络](models/jepa_lewam.py) · [Transformer 基础模块](models/transformer_blocks.py) · [Adroit 搬球网络](adroit/models/jepa_adroit.py) · [Adroit 转笔网络](adroit_pen/models/jepa_pen.py) |
+| 训练管线 | [数据加载](data/dataset.py) · [损失与正则](models/losses.py) · [离线训练](train/train_jepa.py) · [在线 RL / HG-DAgger](train/train_online_rl.py) · [Adroit 转笔训练](adroit_pen/train/train_stage1.py) |
+| 控制与部署 | [PiPER MPC](models/mpc_controller.py) · [Adroit 搬球 MPC](adroit/models/mpc_controller.py) · [Adroit 转笔 MPC](adroit_pen/models/mpc_controller.py) · [真机推理引擎](deploy/inference.py) · [Web 控制台](deploy/web_control_server.py) |
+| 仿真环境 | [PiPER Isaac 环境](env/isaac_tabletop_env.py) · [特权专家轨迹](env/isaac_expert.py) · [Adroit 搬球环境](adroit/env/adroit_dualview_env.py) · [Adroit 转笔环境](adroit_pen/env/adroit_pen_dualview_env.py) |
+| 评测脚本 | [PiPER 基准](eval/evaluate.py) · [Adroit 搬球基准](adroit/eval/evaluate.py) · [Adroit 转笔基准](adroit_pen/eval/evaluate.py) · [报告与录屏](docs/media/) |
 
 ## 引用（Citation）
 

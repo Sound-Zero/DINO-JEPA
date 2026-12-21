@@ -1,0 +1,251 @@
+{
+  "checkpoint": "adroit_pen/outputs/checkpoints/stage1_best.pt",
+  "checkpoint_step": 4000,
+  "split": "val",
+  "ode_steps": 8,
+  "wall_seconds": 7.93,
+  "buckets": {
+    "init_grip": {
+      "num_samples": 32,
+      "num_unique_episodes": 32,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "wrist_l2": 0.19945761561393738,
+        "finger_l2": 1.5184059143066406,
+        "overall_l2": 1.5387344360351562,
+        "overall_mae": 0.2172466665506363,
+        "first4_mae": 0.20815126597881317
+      },
+      "TopSens": {
+        "overall_l2": 1.3425137996673584,
+        "wrist_l2": 0.38065171241760254,
+        "finger_l2": 1.264917016029358,
+        "overall_mae": 0.19426904618740082,
+        "wrist_mae": 0.22657057642936707,
+        "finger_mae": 0.19133254885673523,
+        "max_abs": 2.0697431564331055
+      },
+      "SideSens": {
+        "overall_l2": 2.7617812156677246,
+        "wrist_l2": 0.7863680720329285,
+        "finger_l2": 2.6150546073913574,
+        "overall_mae": 0.42613485455513,
+        "wrist_mae": 0.4808785915374756,
+        "finger_mae": 0.4211581349372864,
+        "max_abs": 2.194814443588257
+      },
+      "VisSens": {
+        "overall_l2": 3.4296207427978516,
+        "wrist_l2": 0.983939528465271,
+        "finger_l2": 3.248688220977783,
+        "overall_mae": 0.5350445508956909,
+        "wrist_mae": 0.6025499701499939,
+        "finger_mae": 0.5289076566696167,
+        "max_abs": 2.2286760807037354
+      },
+      "PropSens": {
+        "overall_l2": 0.526787281036377,
+        "wrist_l2": 0.15979716181755066,
+        "finger_l2": 0.4894874095916748,
+        "overall_mae": 0.0728101059794426,
+        "wrist_mae": 0.09539224952459335,
+        "finger_mae": 0.0707571804523468,
+        "max_abs": 1.8915019035339355
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "wrist_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "wrist_mae": 0.0,
+        "finger_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_ratio": 6.510447131621277,
+      "vis_to_prop_l2_ratio": 6.510447131621277,
+      "vis_to_prop_mae_ratio": 7.348492955727284,
+      "vel_isolated_exact": true
+    },
+    "mid_spin": {
+      "num_samples": 32,
+      "num_unique_episodes": 32,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "wrist_l2": 0.23338870704174042,
+        "finger_l2": 1.6931257247924805,
+        "overall_l2": 1.716604232788086,
+        "overall_mae": 0.2585851848125458,
+        "first4_mae": 0.25706496834754944
+      },
+      "TopSens": {
+        "overall_l2": 0.7989449501037598,
+        "wrist_l2": 0.29446372389793396,
+        "finger_l2": 0.7213759422302246,
+        "overall_mae": 0.12041091918945312,
+        "wrist_mae": 0.17708727717399597,
+        "finger_mae": 0.11525852233171463,
+        "max_abs": 1.9701437950134277
+      },
+      "SideSens": {
+        "overall_l2": 1.5045945644378662,
+        "wrist_l2": 0.5492397546768188,
+        "finger_l2": 1.3767379522323608,
+        "overall_mae": 0.2429751306772232,
+        "wrist_mae": 0.3623063564300537,
+        "finger_mae": 0.232126846909523,
+        "max_abs": 2.0111567974090576
+      },
+      "VisSens": {
+        "overall_l2": 2.0867440700531006,
+        "wrist_l2": 0.8402527570724487,
+        "finger_l2": 1.8679603338241577,
+        "overall_mae": 0.3361719250679016,
+        "wrist_mae": 0.5433156490325928,
+        "finger_mae": 0.3173406720161438,
+        "max_abs": 2.0776073932647705
+      },
+      "PropSens": {
+        "overall_l2": 0.49540674686431885,
+        "wrist_l2": 0.1471019685268402,
+        "finger_l2": 0.466489315032959,
+        "overall_mae": 0.07795839756727219,
+        "wrist_mae": 0.09317746013402939,
+        "finger_mae": 0.07657484710216522,
+        "max_abs": 0.8982690572738647
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "wrist_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "wrist_mae": 0.0,
+        "finger_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_ratio": 4.212183389227468,
+      "vis_to_prop_l2_ratio": 4.212183389227468,
+      "vis_to_prop_mae_ratio": 4.3121964478273265,
+      "vel_isolated_exact": true
+    },
+    "fine_align": {
+      "num_samples": 32,
+      "num_unique_episodes": 32,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "wrist_l2": 0.19289851188659668,
+        "finger_l2": 1.653447151184082,
+        "overall_l2": 1.6691694259643555,
+        "overall_mae": 0.25301504135131836,
+        "first4_mae": 0.2510034739971161
+      },
+      "TopSens": {
+        "overall_l2": 0.6370441913604736,
+        "wrist_l2": 0.24310007691383362,
+        "finger_l2": 0.5774651765823364,
+        "overall_mae": 0.09864930808544159,
+        "wrist_mae": 0.14555081725120544,
+        "finger_mae": 0.0943855419754982,
+        "max_abs": 0.7790240049362183
+      },
+      "SideSens": {
+        "overall_l2": 1.0504794120788574,
+        "wrist_l2": 0.4615313410758972,
+        "finger_l2": 0.9261883497238159,
+        "overall_mae": 0.15966100990772247,
+        "wrist_mae": 0.294167697429657,
+        "finger_mae": 0.1474331170320511,
+        "max_abs": 1.4818432331085205
+      },
+      "VisSens": {
+        "overall_l2": 1.4906916618347168,
+        "wrist_l2": 0.651999831199646,
+        "finger_l2": 1.3044488430023193,
+        "overall_mae": 0.22888891398906708,
+        "wrist_mae": 0.4151298999786377,
+        "finger_mae": 0.2119579017162323,
+        "max_abs": 1.9442570209503174
+      },
+      "PropSens": {
+        "overall_l2": 0.4695720076560974,
+        "wrist_l2": 0.13477912545204163,
+        "finger_l2": 0.44364485144615173,
+        "overall_mae": 0.07330130785703659,
+        "wrist_mae": 0.0815052017569542,
+        "finger_mae": 0.07255550473928452,
+        "max_abs": 1.0568504333496094
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "wrist_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "wrist_mae": 0.0,
+        "finger_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_ratio": 3.1745752249492294,
+      "vis_to_prop_l2_ratio": 3.1745752249492294,
+      "vis_to_prop_mae_ratio": 3.1225761269564414,
+      "vel_isolated_exact": true
+    }
+  },
+  "overall": {
+    "num_samples": 96,
+    "gt_error": {
+      "wrist_l2": 0.2085816115140915,
+      "finger_l2": 1.6216595967610676,
+      "overall_l2": 1.6415026982625325,
+      "overall_mae": 0.2429489642381668,
+      "first4_mae": 0.2387399027744929
+    },
+    "TopSens": {
+      "overall_l2": 0.9261676470438639,
+      "wrist_l2": 0.30607183774312335,
+      "finger_l2": 0.8545860449473063,
+      "overall_mae": 0.13777642448743185,
+      "wrist_mae": 0.18306955695152283,
+      "finger_mae": 0.13365887105464935,
+      "max_abs": 2.0697431564331055
+    },
+    "SideSens": {
+      "overall_l2": 1.7722850640614827,
+      "wrist_l2": 0.5990463892618815,
+      "finger_l2": 1.6393269697825115,
+      "overall_mae": 0.2762569983800252,
+      "wrist_mae": 0.37911754846572876,
+      "finger_mae": 0.2669060329596202,
+      "max_abs": 2.194814443588257
+    },
+    "VisSens": {
+      "overall_l2": 2.3356854915618896,
+      "wrist_l2": 0.8253973722457886,
+      "finger_l2": 2.140365799268087,
+      "overall_mae": 0.36670179665088654,
+      "wrist_mae": 0.5203318397204081,
+      "finger_mae": 0.3527354101339976,
+      "max_abs": 2.2286760807037354
+    },
+    "PropSens": {
+      "overall_l2": 0.4972553451855977,
+      "wrist_l2": 0.1472260852654775,
+      "finger_l2": 0.4665405253569285,
+      "overall_mae": 0.07468993713458379,
+      "wrist_mae": 0.09002497047185898,
+      "finger_mae": 0.07329584409793218,
+      "max_abs": 1.8915019035339355
+    },
+    "VelSens": {
+      "overall_l2": 0.0,
+      "wrist_l2": 0.0,
+      "finger_l2": 0.0,
+      "overall_mae": 0.0,
+      "wrist_mae": 0.0,
+      "finger_mae": 0.0,
+      "max_abs": 0.0
+    },
+    "vis_to_prop_ratio": 4.6971551219627585,
+    "vis_to_prop_l2_ratio": 4.6971551219627585,
+    "vis_to_prop_mae_ratio": 4.9096546431700245,
+    "vel_isolated_exact": true
+  }
+}

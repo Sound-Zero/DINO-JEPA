@@ -1,0 +1,111 @@
+{
+  "checkpoint": "adroit_pen/outputs/checkpoints/stage1_best.pt",
+  "checkpoint_step": 4000,
+  "exec_stride": 4,
+  "num_candidates": 20,
+  "decoy_anti_reward_hacking_audit": {
+    "empty_hand": {
+      "n_decoys": 10,
+      "mean_vis_V": 0.07051253318786621,
+      "max_vis_V": 0.6328125,
+      "mean_full_V": 0.013262124359607696,
+      "mean_vis_Fail": 0.98515625,
+      "mean_P_in_hand": 0.00041060447692871095,
+      "pass_vis_V_lt_025": true,
+      "pass_vis_Fail_gt_075": true,
+      "pass_in_hand_lt_025": true
+    },
+    "wrong_angle": {
+      "n_decoys": 10,
+      "mean_vis_V": 0.1725851535797119,
+      "max_vis_V": 0.96875,
+      "mean_full_V": 0.153779935836792,
+      "mean_vis_Fail": 0.6711733222007752,
+      "mean_P_in_hand": 1.0,
+      "mean_true_orien_sim": -0.7950361669063568,
+      "mean_pred_orien_sim": 0.37490234375,
+      "pass_vis_V_lt_025": true
+    },
+    "audit_pass": true
+  },
+  "verify_50_seed_dr10_policy": {
+    "n_episodes": 50,
+    "dapg20_sr": 0.8,
+    "strict25_sr": 0.8,
+    "any_step_sr": 0.88,
+    "d4rl_normalized_score": 106.90187139189533,
+    "drop_rate": 0.0,
+    "mean_aligned_steps": 50.8,
+    "mean_final_orien_cos": 0.9439096069335937,
+    "mean_max_orien_cos": 0.9756847429275513,
+    "mean_action_jerk": 0.21696315168570002,
+    "mean_plan_ms": 16.22524583982304,
+    "override_rate": 0.0
+  },
+  "verify_50_seed_dr10_mpc": {
+    "n_episodes": 50,
+    "dapg20_sr": 0.8,
+    "strict25_sr": 0.8,
+    "any_step_sr": 0.86,
+    "d4rl_normalized_score": 107.46117836962398,
+    "drop_rate": 0.0,
+    "mean_aligned_steps": 50.76,
+    "mean_final_orien_cos": 0.9566950702667236,
+    "mean_max_orien_cos": 0.9758563196659088,
+    "mean_action_jerk": 0.22076043563307002,
+    "mean_plan_ms": 29.830125599354506,
+    "override_rate": 0.012
+  },
+  "verify_50_seed_paired_gain": {
+    "delta_dapg20_sr": 0.0,
+    "delta_d4rl_score": 0.559306977728653,
+    "delta_drop_rate": 0.0,
+    "rescued": 2,
+    "regressed": 2
+  },
+  "hard_ood_l3_config": {
+    "visual_dr": 1.5,
+    "mass_scale": 1.4,
+    "friction_scale": 0.6,
+    "impulse_step": 25,
+    "impulse_lin": 0.25,
+    "impulse_ang": 3.5,
+    "action_noise_std": 0.06
+  },
+  "hard_ood_l3_policy": {
+    "n_episodes": 30,
+    "dapg20_sr": 0.5,
+    "strict25_sr": 0.5,
+    "any_step_sr": 0.5666666666666667,
+    "d4rl_normalized_score": 72.16779806744424,
+    "drop_rate": 0.03333333333333333,
+    "mean_aligned_steps": 32.46666666666667,
+    "mean_final_orien_cos": 0.8631887681782245,
+    "mean_max_orien_cos": 0.9569237411022187,
+    "mean_action_jerk": 0.22952531970878223,
+    "mean_plan_ms": 15.784696797840297,
+    "override_rate": 0.0
+  },
+  "hard_ood_l3_mpc": {
+    "n_episodes": 30,
+    "dapg20_sr": 0.5,
+    "strict25_sr": 0.5,
+    "any_step_sr": 0.5666666666666667,
+    "d4rl_normalized_score": 71.09281938703818,
+    "drop_rate": 0.03333333333333333,
+    "mean_aligned_steps": 31.966666666666665,
+    "mean_final_orien_cos": 0.8840823873877526,
+    "mean_max_orien_cos": 0.960716454188029,
+    "mean_action_jerk": 0.2289668776516215,
+    "mean_plan_ms": 29.07661199771489,
+    "override_rate": 0.006666666666666667
+  },
+  "hard_ood_l3_paired_gain": {
+    "delta_dapg20_sr": 0.0,
+    "delta_d4rl_score": -1.074978680406062,
+    "delta_drop_rate": 0.0,
+    "rescued": 0,
+    "regressed": 0
+  },
+  "wall_seconds": 256.2
+}
