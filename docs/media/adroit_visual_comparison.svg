@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="534" viewBox="0 0 1120 534" role="img" aria-labelledby="title desc">
-<title id="title">Visual imitation on Adroit</title><desc id="desc">Theia Table 12 and independent nominal DINO-JEPA runs. Each column shows success percentages under the corresponding study protocol.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="568" viewBox="0 0 1120 568" role="img" aria-labelledby="title desc">
+<title id="title">Visual imitation on Adroit</title><desc id="desc">Theia Table 12 (100 single-view demos) alongside DINO-JEPA nominal (20 eps) and Visual DR 1.0 (50 eps) runs under separate protocols.</desc>
 <style>text{font-family:Arial,"Liberation Sans",sans-serif}.title{font-family:"Times New Roman","Liberation Serif",serif}</style>
-<rect x="0" y="0" width="1120" height="534" fill="white"/>
+<rect x="0" y="0" width="1120" height="568" fill="white"/>
 <path d="M20 8L1100 8" stroke="#142B40" stroke-width="2"/>
-<path d="M20 525L1100 525" stroke="#142B40" stroke-width="2"/>
+<path d="M20 559L1100 559" stroke="#142B40" stroke-width="2"/>
 <text x="23" y="45" text-anchor="start" fill="#142B40" font-size="31" font-weight="bold" class="title">Adroit visual imitation</text>
 <text x="1096" y="42" text-anchor="end" fill="#465F74" font-size="19">Success rate (%)   /   Separate evaluation protocols</text>
 <path d="M20 61L1100 61" stroke="#C1D0DC" stroke-width="1"/>
@@ -31,7 +31,7 @@
 <text x="967" y="118" text-anchor="middle" fill="#465F74" font-size="16.5">100</text>
 <path d="M967 126L967 368" stroke="#E7EEF4" stroke-width="1.4"/>
 <path d="M675 76L675 368" stroke="#C1D0DC" stroke-width="1"/>
-<text x="26" y="119" text-anchor="start" fill="#465F74" font-size="17">CortexBench  ·  75 runs</text>
+<text x="26" y="119" text-anchor="start" fill="#465F74" font-size="16">CortexBench · 100 demos</text>
 <text x="26" y="151" text-anchor="start" fill="#243E53" font-size="19.5">CLIP-L</text>
 <rect x="256" y="137" width="200.924" height="14" fill="#35699C"/>
 <path d="M434.1 144L479.748 144" stroke="#142B40" stroke-width="2"/>
@@ -109,25 +109,35 @@
 <path d="M736.84 349L736.84 359" stroke="#142B40" stroke-width="2"/>
 <path d="M780.68 349L780.68 359" stroke="#142B40" stroke-width="2"/>
 <text x="1096" y="360.5" text-anchor="end" fill="#142B40" font-size="18">24.00 ± 8.00</text>
-<rect x="20" y="380" width="1080" height="102" fill="#E9F5F2"/>
-<text x="26" y="405" text-anchor="start" fill="#13746C" font-size="19" font-weight="bold">DINO-JEPA   /   Nominal simulation, 20 episodes per task</text>
-<text x="26" y="437" text-anchor="start" fill="#142B40" font-size="19">Policy</text>
-<rect x="256" y="424" width="274" height="14" fill="#CDDFDE"/>
-<rect x="256" y="424" width="178.1" height="14" fill="#13746C"/>
-<text x="621" y="437.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">65</text>
-<text x="622" y="437" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
-<rect x="693" y="424" width="274" height="14" fill="#CDDFDE"/>
-<rect x="693" y="424" width="260.3" height="14" fill="#13746C"/>
-<text x="1058" y="437.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">95</text>
-<text x="1059" y="437" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
-<text x="26" y="470" text-anchor="start" fill="#142B40" font-size="19">Latent MPC</text>
-<rect x="256" y="457" width="274" height="14" fill="#CDDFDE"/>
-<rect x="256" y="457" width="191.8" height="14" fill="#13746C"/>
-<text x="621" y="470.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">70</text>
-<text x="622" y="470" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
-<rect x="693" y="457" width="274" height="14" fill="#CDDFDE"/>
-<rect x="693" y="457" width="260.3" height="14" fill="#13746C"/>
-<text x="1058" y="470.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">95</text>
-<text x="1059" y="470" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
-<text x="26" y="511" text-anchor="start" fill="#465F74" font-size="17">Shang et al., Theia, Table 12. Whiskers show the published ± values. Local rates use one checkpoint per task.</text>
+<rect x="20" y="380" width="1080" height="136" fill="#E9F5F2"/>
+<text x="26" y="405" text-anchor="start" fill="#13746C" font-size="18.5" font-weight="bold">DINO-JEPA   /   2 RGB views, joint angles (300 / 180 expert eps + aux)</text>
+<text x="1092" y="405" text-anchor="end" fill="#13746C" font-size="17.5" font-weight="bold">One checkpoint per task</text>
+<text x="26" y="438" text-anchor="start" fill="#142B40" font-size="18">Nominal Policy (20)</text>
+<rect x="256" y="425" width="274" height="14" fill="#CDDFDE"/>
+<rect x="256" y="425" width="178.1" height="14" fill="#13746C"/>
+<text x="621" y="438.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">65</text>
+<text x="622" y="438" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<rect x="693" y="425" width="274" height="14" fill="#CDDFDE"/>
+<rect x="693" y="425" width="260.3" height="14" fill="#13746C"/>
+<text x="1058" y="438.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">95</text>
+<text x="1059" y="438" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<text x="26" y="471" text-anchor="start" fill="#142B40" font-size="18">Nominal MPC (20)</text>
+<rect x="256" y="458" width="274" height="14" fill="#CDDFDE"/>
+<rect x="256" y="458" width="191.8" height="14" fill="#13746C"/>
+<text x="621" y="471.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">70</text>
+<text x="622" y="471" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<rect x="693" y="458" width="274" height="14" fill="#CDDFDE"/>
+<rect x="693" y="458" width="260.3" height="14" fill="#13746C"/>
+<text x="1058" y="471.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">95</text>
+<text x="1059" y="471" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<text x="26" y="504" text-anchor="start" fill="#142B40" font-size="18">Visual DR MPC (50)</text>
+<rect x="256" y="491" width="274" height="14" fill="#CDDFDE"/>
+<rect x="256" y="491" width="219.2" height="14" fill="#13746C"/>
+<text x="621" y="504.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">80</text>
+<text x="622" y="504" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<rect x="693" y="491" width="274" height="14" fill="#CDDFDE"/>
+<rect x="693" y="491" width="268.52" height="14" fill="#13746C"/>
+<text x="1058" y="504.5" text-anchor="end" fill="#142B40" font-size="18" font-weight="bold">98</text>
+<text x="1059" y="504" text-anchor="start" fill="#142B40" font-size="18" font-weight="bold">%</text>
+<text x="26" y="544" text-anchor="start" fill="#465F74" font-size="16.2">Shang et al., Theia Table 12 (100 single-view demos). Pen sits in the same tier; Relocate exceeds single-view BC.</text>
 </svg>

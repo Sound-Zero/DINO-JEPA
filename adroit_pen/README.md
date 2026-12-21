@@ -36,9 +36,9 @@ The 50-seed visual suite uses a different set of initial conditions from the 20-
 
 ## Published results on Adroit Pen
 
-![Pen success from DP3, normalized return from ReBRAC and separate DINO-JEPA results.](../docs/media/pen_public_comparison.svg)
+![Adroit Pen 100-demo visual encoder success rates from Theia Table 12 (left) and state-based D4RL pen-expert normalized returns from ReBRAC Table 4 (right), alongside pure-vision DINO-JEPA across Nominal, Visual DR 1.0, and L3 OOD.](../docs/media/pen_public_comparison.svg)
 
-The left panel reports success rates from the [DP3 paper, Table II](https://arxiv.org/pdf/2403.03954#page=4). The right panel reports normalized returns on D4RL `pen-expert` from the [ReBRAC paper, Table 4](https://arxiv.org/pdf/2305.09836#page=6). The DINO-JEPA rows use one checkpoint and a different observation and evaluation protocol. See the [metric definitions](../docs/comparisons.md) and [visual encoder comparison](../README.md#published-comparisons) for details.
+The left panel compares against 100-demo visual encoders from [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20) (`68%–81%` under clean nominal rendering): DINO-JEPA sits in the same tier (`70%` nominal, `80%` with `0/50` drops under Visual DR `1.0`, `50%` under L3 5-way OOD). The right panel compares against state-based offline RL on D4RL `pen-expert` from [ReBRAC, Table 4](https://arxiv.org/pdf/2305.09836#page=6): pure-vision DINO-JEPA (`100.9` nominal, `107.5` Visual DR `1.0`) matches state-based `CQL` (`107.0`) and exceeds `BC` (`85.1`), while remaining clearly below `IQL` (`133.6`), `TD3+BC` (`146.0`), and `ReBRAC` (`154.1`). Ten-demo few-shot benchmarks such as DP3 are intentionally excluded from the bar charts; see [docs/comparisons.md](../docs/comparisons.md) for details.
 
 ## Input sensitivity and decoy trials
 

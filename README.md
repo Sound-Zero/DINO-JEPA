@@ -51,26 +51,25 @@ PiPER uses domain randomization (DR) for both appearance and physics. The Adroit
 
 ## Published comparisons
 
-Figures 2 and 3 compare results across studies. **Blue rows** reproduce paper tables. **Green rows** use this repository’s reports. Differences in sensors, training data and success criteria preclude a controlled ranking. For a comparison with the same model and episode seeds, see [controller results](#results).
+Figures 2 and 3 place DINO-JEPA next to same-order-of-magnitude published benchmarks rather than 10-demo few-shot setups. **Blue rows** reproduce paper tables. **Green rows** use this repository’s reports. Because camera counts, demonstration sizes, auxiliary training supervision and success predicates still differ across studies, cross-paper figures show where each system sits under its own protocol rather than a controlled ranking. For an exact controlled comparison at the same checkpoint and seeds, see [controller results](#results).
 
-### Visual imitation on Adroit
+### Visual imitation on Adroit (100-demo tier)
 
-![CortexBench success for seven visual encoders on Pen and Relocate, with separate DINO-JEPA nominal results.](docs/media/adroit_visual_comparison.svg)
+![CortexBench success for seven visual encoders on Pen and Relocate (100 single-view demos), alongside DINO-JEPA nominal and Visual DR 1.0 results.](docs/media/adroit_visual_comparison.svg)
 
-**Figure 2. Visual encoders on two tasks.** In [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20), Theia-S recorded 81.33% on Pen and R3M recorded 58.67% on Relocate. The DINOv2-S baseline recorded 77.33% and 36.00%, respectively. DINO-JEPA uses the same backbone family with a different policy, observation pipeline and dataset. Its nominal MPC runs yielded 14/20 on Pen and 19/20 on Relocate.
+**Figure 2. Visual encoders on two Adroit tasks.** In [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20) (100 single-view demonstrations with behavior cloning), Pen success spans **68.0%–81.3%** (`DINOv2-S`: `77.33%`, `Theia-S`: `81.33%`), and Relocate spans **24.0%–58.7%** (`DINOv2-S`: `36.00%`, `R3M`: `58.67%`). Using two RGB views, joint angles and train-only 3D auxiliary heads, DINO-JEPA lands **in the same tier as mainstream visual encoders on Pen** (`65–70%` nominal, `80%` on 50-seed Visual DR `1.0` with `0/50` drops), while scoring substantially higher on **Relocate** (`95%` nominal, `98%` on 50-seed Visual DR `1.0`).
 
-### Pen success and normalized return
+### Adroit Pen: visual-tier success and state-based D4RL return
 
-![Left, Adroit Pen success percentages reported by the DP3 study. Right, D4RL pen-expert normalized returns from the ReBRAC study. Local results appear in separate rows.](docs/media/pen_public_comparison.svg)
+![Left, Adroit Pen success rates from Theia Table 12 (100 demos, clean) versus DINO-JEPA across Nominal, Visual DR 1.0 and L3 5-way OOD. Right, D4RL pen-expert normalized returns for state-based offline RL from ReBRAC Table 4 versus pure-vision DINO-JEPA.](docs/media/pen_public_comparison.svg)
 
-**Figure 3. Two measures of pen reorientation.** The [DP3 study, Tables II–III](https://arxiv.org/pdf/2403.03954#page=4) used 10 expert demonstrations per Adroit task. It reports 25% success for image-based Diffusion Policy and 43% for point-cloud DP3. The [ReBRAC study, Table 4](https://arxiv.org/pdf/2305.09836#page=6) reports **normalized returns** for state-based offline learning on D4RL `pen-expert`. The dashed line marks the [D4RL expert reference](https://github.com/Farama-Foundation/D4RL/blob/master/d4rl/infos.py). In 50 visually randomized episodes, DINO-JEPA with MPC scored 107.5 on that scale and succeeded in 40 trials (80%).
+**Figure 3. Adroit Pen against 100-demo visual imitation and state-based offline RL.** Left: compared with [Theia, Table 12](https://arxiv.org/pdf/2407.20179#page=20) (`73%–81%` for top encoders under clean nominal rendering), DINO-JEPA does **not** claim to break the clean Pen success ceiling (`70%` nominal); its distinctive evidence is maintaining **80% (`0/50` drops)** under Visual DR `1.0` and **50% (`3.3%` drop)** under 5-way L3 physical + visual shifts. Right: compared with state-based offline RL on D4RL `pen-expert` ([ReBRAC, Table 4](https://arxiv.org/pdf/2305.09836#page=6)), pure-vision DINO-JEPA (**100.9** nominal, **107.5** Visual DR `1.0`, zero pen pose or velocity inputs) matches state-based **CQL (`107.0`)** and exceeds state-based **BC (`85.1`)**, while remaining clearly below top state-based offline RL (**IQL `133.6`**, **TD3+BC `146.0`**, **ReBRAC `154.1`**). *(10-demo single-view few-shot baselines such as DP3 are intentionally omitted from the bar charts to avoid an unfair 25× data-scale comparison; see [docs/comparisons.md](docs/comparisons.md#why-10-demo-few-shot-benchmarks-eg-dp3-are-excluded-from-the-bar-charts).)*
 
 | Study | Data and observations | Evaluation unit |
 |:---|:---|:---|
-| Theia / CortexBench | RGB and proprioception, 100 demonstrations per task | 75 runs per MuJoCo task |
-| 3D Diffusion Policy | Image or point-cloud inputs, 10 demonstrations per task | Three training seeds, five highest evaluation rates per seed |
-| ReBRAC | State observations, D4RL Adroit v1 | Final evaluation over ten training seeds for the rerun methods |
-| DINO-JEPA Pen | Two RGB views and current joint angles, 370 episodes before the split | One checkpoint, 20 nominal or 50 visually randomized trials |
+| Theia / CortexBench | 1 RGB view + proprioception, 100 demonstrations per task (nominal) | 75 runs across 3 training seeds per MuJoCo task |
+| ReBRAC | Full 45-D state observations (incl. pen pose/vel), D4RL Adroit v1 | Final evaluation over 10 training seeds for rerun methods |
+| DINO-JEPA Pen | 2 RGB views + 24 static joint angles, 300 expert + 70 fail/decoy eps (85/15 split) + train-only 3D aux heads | One checkpoint: 20 nominal, 50 Visual DR `1.0`, or 30 L3 OOD trials |
 
 [Data sources, metric definitions and figure generation](docs/comparisons.md) · [CortexBench protocol](https://arxiv.org/abs/2303.18240)
 

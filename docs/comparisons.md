@@ -2,13 +2,13 @@
 
 [English README](../README.md#published-comparisons) · [简体中文](../README_ZH.md#公开研究对照) · [Figure source](plot_comparisons.py)
 
-The public results below come from three papers. We selected studies that report **individual Adroit tasks**, so readers can look up Pen and Relocate without inferring them from a benchmark average. The papers evaluate visual encoders, imitation policies and offline reinforcement learning, respectively. Their data, observations, environment versions and checkpoint selection rules differ. Only the [paired controller comparison](#paired-controller-comparison) holds the local model and evaluation seeds fixed.
+The public references below come from two papers that report **individual Adroit tasks** in comparable or clearly anchored regimes: 100-demo visual imitation ([Theia / CortexBench](https://arxiv.org/pdf/2407.20179#page=20)) and state-based offline RL on D4RL `pen-expert` ([ReBRAC](https://arxiv.org/pdf/2305.09836#page=6)). Even here, sensors, demonstration counts, auxiliary training targets, environment versions, and checkpoint selection rules differ across studies. Only the [paired controller comparison](#paired-controller-comparison) holds the local model and evaluation seeds fixed.
 
-图 2 和图 3 中的蓝色行摘自论文，绿色行来自本仓库的仿真报告。公开论文中的训练种子衡量重复训练的差异，本仓库的评测种子用于改变同一份权重所面对的仿真条件。跨论文结果仅用于说明各自实验条件下的表现。[表 1](media/paired_outcomes_zh.svg) 在每种条件下固定模型权重和评测种子，比较开启与关闭潜空间规划时的成功率。
+图 2 和图 3 中的蓝色行摘自论文，绿色行来自本仓库的仿真报告。公开论文中的训练种子衡量重复训练的差异，本仓库的评测种子用于改变同一份权重所面对的仿真条件。跨论文结果仅用于定位各自实验条件下的梯队位置，而非严格同条件排名。[表 1](media/paired_outcomes_zh.svg) 在每种条件下固定模型权重和评测种子，比较开启与关闭潜空间规划时的成功率。
 
-## Visual encoders on Adroit
+## Visual encoders on Adroit (100-demo tier)
 
-[Figure 2](media/adroit_visual_comparison.svg) uses the Pen and Relocate columns of **Shang et al., [Theia: Distilling Diverse Vision Foundation Models for Robot Learning](https://arxiv.org/pdf/2407.20179#page=20), Table 12**. Each row is an encoder evaluated in the Theia study. The values are success rates in percent. The suffix `-sp` indicates spatial features.
+[Figure 2](media/adroit_visual_comparison.svg) and the left panel of [Figure 3](media/pen_public_comparison.svg) use the Pen and Relocate columns of **Shang et al., [Theia: Distilling Diverse Vision Foundation Models for Robot Learning](https://arxiv.org/pdf/2407.20179#page=20), Table 12**. Each row is a visual encoder evaluated with behavior cloning in the CortexBench Adroit setup. Values are success rates in percent (`-sp` denotes spatial features).
 
 | Encoder | Pen (%) | Relocate (%) |
 |:---|---:|---:|
@@ -20,43 +20,38 @@ The public results below come from three papers. We selected studies that report
 | Theia-S | 81.33 ± 2.31 | 50.67 ± 6.11 |
 | VC-1-L-sp | 68.00 ± 0.00 | 24.00 ± 8.00 |
 
-The [CortexBench paper](https://arxiv.org/abs/2303.18240) and [Adroit behavior cloning configuration](https://github.com/facebookresearch/eai-vc/blob/76fe35e87b1937168f1ec4b236e863451883eaf3/cortexbench/mujoco_vc/visual_imitation/config/Adroit_BC_config.yaml) describe an RGB camera, proprioception and 100 demonstrations per task. Appendices D.2 and F of Theia describe changes to policy output noise and spatial features. Each MuJoCo task has 75 evaluation runs across three seeds. Figure 2 uses the nominal DINO-JEPA suites for both tasks, with 20 episodes per controller per task.
+The [CortexBench paper](https://arxiv.org/abs/2303.18240) and [Adroit behavior cloning configuration](https://github.com/facebookresearch/eai-vc/blob/76fe35e87b1937168f1ec4b236e863451883eaf3/cortexbench/mujoco_vc/visual_imitation/config/Adroit_BC_config.yaml) use a single RGB camera, robot proprioception, and **100 demonstrations per task** evaluated over 75 runs across three seeds under nominal rendering.
 
-## Pen success rate
+**Interpretation:**
+- **Pen:** DINO-JEPA achieves **65–70%** on the 20-seed nominal suite and **80%** on the 50-seed Visual DR (`1.0`) suite (using two RGB views, 24 static joint angles, and 300 expert replays + 70 failure/decoy episodes before the 85/15 split, plus train-only 3D auxiliary heads). On Pen success rate, this places DINO-JEPA **in the same performance tier** as mainstream 100-demo visual encoders (`73–81%`, e.g., `DINOv2-S` at `77.33%` and `Theia-S` at `81.33%`), while demonstrating `0/50` pen drops under Visual DR `1.0` and `50%` survival (`3.3%` drop) under 5-way L3 physical + visual shifts.
+- **Relocate:** DINO-JEPA achieves **95%** nominal and **98%** on 50-seed Visual DR (`1.0`), markedly higher than the CortexBench 100-demo single-view BC rates (`24–59%`), benefiting from two orthogonal views, 180 expert replays, flow-matching chunking, and 3D auxiliary supervision.
 
-The left panel of [Figure 3](media/pen_public_comparison.svg) uses the Pen column of **Ze et al., [3D Diffusion Policy: Generalizable Visuomotor Policy Learning via Simple 3D Representations](https://arxiv.org/pdf/2403.03954#page=4), Table II**. Table III gives the demonstration counts. The authors used ten VRL3 demonstrations per Adroit task. Section IV-A describes evaluation on 20 episodes every 200 epochs. For each training seed the authors averaged the five highest evaluation rates, then reported the mean and standard deviation across three seeds.
+## Pen normalized return (state-based offline RL reference)
 
-| Policy | Pen success (%) |
-|:---|---:|
-| BCRNN | 9 ± 3 |
-| BCRNN+3D | 8 ± 1 |
-| IBC | 9 ± 2 |
-| IBC+3D | 10 ± 1 |
-| Diffusion Policy | 25 ± 4 |
-| DP3 | 43 ± 6 |
-
-The [Pen environment distributed with DP3](https://github.com/YanjieZe/3D-Diffusion-Policy/blob/47385d9d6f5bde3f2ebdf2400ecb8261cc9e6b97/third_party/rrl-dependencies/mj_envs/mj_envs/hand_manipulation_suite/pen_v0.py#L92) sets its per-step goal flag using orientation. The local DINO-JEPA environment also checks position and whether the pen is in hand. The two success rates therefore depend on different task implementations.
-
-## Pen normalized return
-
-The right panel of [Figure 3](media/pen_public_comparison.svg) uses the `pen-expert` row of **Tarasov et al., [Revisiting the Minimalist Approach to Offline Reinforcement Learning](https://arxiv.org/pdf/2305.09836#page=6), Table 4**. The authors trained state-based agents for one million steps on D4RL Adroit v1. Each final evaluation used ten episodes. The table reports means and standard deviations across ten training seeds for the rerun methods. BC and CQL are quoted from Yang et al. (2022), with no spread given in Table 4.
+The right panel of [Figure 3](media/pen_public_comparison.svg) uses the `pen-expert` row of **Tarasov et al., [Revisiting the Minimalist Approach to Offline Reinforcement Learning](https://arxiv.org/pdf/2305.09836#page=6), Table 4**. Those agents observe full 45-D simulator state (including exact pen pose, velocity, and target orientation) and train for one million steps on D4RL Adroit v1. Table 4 reports means and standard deviations across ten training seeds for rerun methods; BC and CQL are quoted from Yang et al. (2022) without spread.
 
 | Method | D4RL normalized return |
 |:---|---:|
-| BC | 85.1 |
-| CQL | 107.0 |
-| IQL | 133.6 ± 16.0 |
-| SAC-RND | 45.4 ± 22.9 |
-| TD3+BC | 146.0 ± 7.3 |
 | ReBRAC | 154.1 ± 5.4 |
+| TD3+BC | 146.0 ± 7.3 |
+| IQL | 133.6 ± 16.0 |
+| CQL | 107.0 |
+| BC | 85.1 |
+| SAC-RND | 45.4 ± 22.9 |
 
-DINO-JEPA uses MuJoCo replays of Minari `D4RL/pen/expert-v2` with additional failure and decoy episodes. The policy observes two RGB views and 24 joint angles. The [local scoring code](../adroit_pen/env/adroit_pen_dualview_env.py) sums the environment rewards and maps the [D4RL reference returns](https://github.com/Farama-Foundation/D4RL/blob/master/d4rl/infos.py) of 96.262799 and 3076.8331017826877 to 0 and 100, respectively. A return above the expert reference yields a normalized score above 100. For example, MPC earned a mean normalized return of 107.5 in the 50-seed visual suite while succeeding in 40 of those 50 episodes.
+DINO-JEPA observes **only two RGB views and 24 static joint angles** (no pen pose, target pose, or velocities). The [local scoring code](../adroit_pen/env/adroit_pen_dualview_env.py) sums native environment rewards and maps the [D4RL reference returns](https://github.com/Farama-Foundation/D4RL/blob/master/d4rl/infos.py) (`96.262799` → `0`, `3076.8331017826877` → `100`).
 
-Whiskers in Figures 2 and 3 reproduce the papers’ published ± values. Each paper defines its own measure of variation. The DINO-JEPA rows use one checkpoint per task, so no across-training-seed dispersion is shown.
+**Interpretation:** Pure-vision DINO-JEPA reaches **100.9** (nominal, 20 eps) and **107.5** (Visual DR `1.0`, 50 eps), matching state-based **CQL (`107.0`)** and exceeding state-based **BC (`85.1`)** without privileged pen state, while remaining **clearly below** top state-based offline RL methods (**IQL `133.6`**, **TD3+BC `146.0`**, **ReBRAC `154.1`**). Under 5-way L3 physical + visual shifts, return drops to **71.1** (MPC) / **72.2** (Policy).
+
+## Why 10-demo few-shot benchmarks (e.g., DP3) are excluded from the bar charts
+
+Low-data few-shot imitation studies such as **Ze et al., [3D Diffusion Policy (DP3)](https://arxiv.org/pdf/2403.03954#page=4)** train on only **10 single-view demonstrations** per Adroit task without 3D auxiliary training supervision (reporting `25 ± 4%` for 2D Diffusion Policy and `43 ± 6%` for point-cloud DP3 on Pen, using the [DP3 `pen_v0` orientation-only goal flag](https://github.com/YanjieZe/3D-Diffusion-Policy/blob/47385d9d6f5bde3f2ebdf2400ecb8261cc9e6b97/third_party/rrl-dependencies/mj_envs/mj_envs/hand_manipulation_suite/pen_v0.py#L92)). Because our Pen model trains on **255 dual-view expert episodes** (300 before the 85/15 split, plus 70 failure/decoy episodes and train-only 3D geometry heads), plotting a 25× larger dual-view training regime directly against 10-demo single-view baselines would be an apples-to-oranges visual comparison. We therefore anchor our visual comparison against the 100-demo Theia / CortexBench tier instead.
+
+Whiskers in Figures 2 and 3 reproduce the papers' published ± values. The DINO-JEPA rows evaluate one checkpoint per task across unseen environment seeds, so no across-training-seed dispersion is plotted.
 
 ## Paired controller comparison
 
-[Table 1](media/paired_outcomes.svg) compares direct policy execution (K=1) with latent MPC (K=20) at the same checkpoint. The [table generator](plot_comparisons.py) matches episodes by `seed` within each condition. “Policy only” and “MPC only” count trials in which just that controller succeeded. Change is the MPC success rate minus the direct policy success rate, in percentage points. One trial changes the rate by five points. The separate 50-episode visual suites and 30-episode stress tests are excluded.
+[Table 1](media/paired_outcomes.svg) compares direct policy execution (`K=1`) with latent MPC (`K=20`) at the same checkpoint. The [table generator](plot_comparisons.py) matches episodes by `seed` within each condition. "Policy only" and "MPC only" count trials in which just that controller succeeded. Change is the MPC success rate minus the direct policy success rate, in percentage points. One trial changes the rate by five points. The separate 50-episode visual suites and 30-episode stress tests are excluded.
 
 The counts below include trials where both controllers reached the same outcome.
 
@@ -81,4 +76,4 @@ Run the following command from the repository root with Python 3.10 or later.
 python docs/plot_comparisons.py
 ```
 
-The [script](plot_comparisons.py) uses only the Python standard library. It reads the archived JSON reports and the three transcribed paper tables at the top of the file. It regenerates Figures 2 and 3 and both language versions of Table 1 as SVGs without network access or model inference. When updating the reports, check the sample sizes, protocol descriptions and Markdown tables against the new runs.
+The [script](plot_comparisons.py) uses only the Python standard library. It reads the archived JSON reports and the two transcribed paper tables at the top of the file. It regenerates Figures 2 and 3 and both language versions of Table 1 as SVGs without network access or model inference. When updating the reports, check the sample sizes, protocol descriptions and Markdown tables against the new runs.

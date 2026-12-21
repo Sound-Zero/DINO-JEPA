@@ -23,15 +23,22 @@ THEIA = [
     ("Theia-S",   (81.33, 2.31), (50.67, 6.11)),
     ("VC-1-L-sp", (68.00, 0.00), (24.00, 8.00)),
 ]
-# Ze et al., 3D Diffusion Policy, Table II, Adroit Pen success (%).
-DP3 = [
-    ("BCRNN", 9, 3), ("BCRNN+3D", 8, 1), ("IBC", 9, 2),
-    ("IBC+3D", 10, 1), ("Diffusion Policy", 25, 4), ("DP3", 43, 6),
+
+# Same Theia Table 12 Pen column sorted by mean success rate for Figure 3 (left panel).
+THEIA_PEN_SORTED = [
+    (name, pen_row[0], pen_row[1])
+    for name, pen_row, _ in sorted(THEIA, key=lambda row: row[1][0], reverse=True)
 ]
-# Tarasov et al., ReBRAC, Table 4, pen-expert. Missing dispersions are not zeros.
+
+# Tarasov et al., ReBRAC, Table 4, pen-expert (state observations).
+# Missing dispersions are quoted from Yang et al. (2022) and are not zeros.
 REBRAC = [
-    ("BC", 85.1, None), ("CQL", 107.0, None), ("IQL", 133.6, 16.0),
-    ("SAC-RND", 45.4, 22.9), ("TD3+BC", 146.0, 7.3), ("ReBRAC", 154.1, 5.4),
+    ("ReBRAC",  154.1, 5.4),
+    ("TD3+BC",  146.0, 7.3),
+    ("IQL",     133.6, 16.0),
+    ("CQL",     107.0, None),
+    ("BC",       85.1, None),
+    ("SAC-RND",  45.4, 22.9),
 ]
 
 
@@ -55,7 +62,7 @@ class Figure:
         ]
         self.rect(0, 0, 1120, height, "white")
         self.line(20, 8, 1100, 8, NAVY, 2)
-        self.line(20, height-9, 1100, height-9, NAVY, 2)
+        self.line(20, height - 9, 1100, height - 9, NAVY, 2)
 
     def label(self, x, y, val, size=19, color=TEXT, bold=False, anchor="start", title=False):
         attrs = (' font-weight="bold"' if bold else '') + (' class="title"' if title else '')
@@ -80,28 +87,32 @@ class Figure:
         for tick in ticks:
             pos = x + w * tick / ticks[-1]
             self.label(pos, y, tick, 16.5, MUTED, anchor="middle")
-            self.line(pos, y+8, pos, bottom, LINE if not tick else FAINT, 1.4)
+            self.line(pos, y + 8, pos, bottom, LINE if not tick else FAINT, 1.4)
 
     def bar(self, x, y, w, score, spread, limit, color, end, digits=1):
         unit = w / limit
         stop = x + score * unit
-        self.rect(x, y-7, stop-x, 14, color)
+        self.rect(x, y - 7, stop - x, 14, color)
         val = f"{score:.{digits}f}"
         if spread is not None:
-            left, right = stop - spread*unit, stop + spread*unit
+            left, right = stop - spread * unit, stop + spread * unit
             self.line(left, y, right, y, NAVY, 2)
             for edge in (left, right):
-                self.line(edge, y-5, edge, y+5, NAVY, 2)
+                self.line(edge, y - 5, edge, y + 5, NAVY, 2)
             val += f" ± {spread:.{digits}f}"
-        self.label(end, y+6.5, val, 18, NAVY, color == TEAL, "end")
+        self.label(end, y + 6.5, val, 18, NAVY, color == TEAL, "end")
 
     def save(self, name):
         (MEDIA / name).write_text("\n".join(self.lines + ["</svg>", ""]), encoding="utf-8")
 
 
-def visual_scores(pen, ball):
-    fig = Figure("Visual imitation on Adroit", "Theia Table 12 and independent nominal DINO-JEPA runs. "
-                 "Each column shows success percentages under the corresponding study protocol.", 534)
+def visual_scores(pen, ball, pen_stress, ball_stress):
+    fig = Figure(
+        "Visual imitation on Adroit",
+        "Theia Table 12 (100 single-view demos) alongside DINO-JEPA nominal (20 eps) "
+        "and Visual DR 1.0 (50 eps) runs under separate protocols.",
+        568,
+    )
     fig.label(23, 45, "Adroit visual imitation", 31, NAVY, True, title=True)
     fig.label(1096, 42, "Success rate (%)   /   Separate evaluation protocols", 19, MUTED, anchor="end")
     fig.line(20, 61, 1100, 61)
@@ -110,61 +121,96 @@ def visual_scores(pen, ball):
         fig.label(x, 92, title, 22, NAVY, True, title=True)
         fig.scale(x, 118, 274, 368, [0, 25, 50, 75, 100])
     fig.line(675, 76, 675, 368)
-    fig.label(26, 119, "CortexBench  ·  75 runs", 17, MUTED)
+    fig.label(26, 119, "CortexBench · 100 demos", 16.0, MUTED)
     for i, (model, pen_row, ball_row) in enumerate(THEIA):
-        y = 144 + i*35
-        fig.label(26, y+7, model, 19.5)
+        y = 144 + i * 35
+        fig.label(26, y + 7, model, 19.5)
         for x, (value, spread) in [(256, pen_row), (693, ball_row)]:
-            fig.bar(x, y, 274, value, spread, 100, BLUE, x+403, 2)
-    fig.rect(20, 380, 1080, 102, TINT)
-    fig.label(26, 405, "DINO-JEPA   /   Nominal simulation, 20 episodes per task", 19, TEAL, True)
-    for i, (name, key) in enumerate([("Policy", "policy_only_clean"), ("Latent MPC", "jepa_mpc_clean")]):
-        y = 431 + 33*i
-        fig.label(26, y+6, name, 19, NAVY)
-        for x, row, metric in [(256, pen[key], "dapg20_sr"), (693, ball[key], "success_rate")]:
-            fig.rect(x, y-7, 274, 14, "#CDDFDE")
-            pct = 100 * row[metric]
-            fig.bar(x, y, 274, pct, None, 100, TEAL, x+365, 0)
-            fig.label(x+366, y+6, "%", 18, NAVY, True)
-    fig.label(26, 511, "Shang et al., Theia, Table 12. Whiskers show the published ± values. Local rates use one checkpoint per task.", 17, MUTED)
+            fig.bar(x, y, 274, value, spread, 100, BLUE, x + 403, 2)
+    fig.rect(20, 380, 1080, 136, TINT)
+    fig.label(26, 405, "DINO-JEPA   /   2 RGB views, joint angles (300 / 180 expert eps + aux)", 18.5, TEAL, True)
+    fig.label(1092, 405, "One checkpoint per task", 17.5, TEAL, True, "end")
+    dino_rows = [
+        ("Nominal Policy (20)", pen["policy_only_clean"]["dapg20_sr"] * 100, ball["policy_only_clean"]["success_rate"] * 100),
+        ("Nominal MPC (20)", pen["jepa_mpc_clean"]["dapg20_sr"] * 100, ball["jepa_mpc_clean"]["success_rate"] * 100),
+        ("Visual DR MPC (50)", pen_stress["verify_50_seed_dr10_mpc"]["dapg20_sr"] * 100, ball_stress["verify_50_seed_dr10_mpc"]["sr"] * 100),
+    ]
+    for i, (name, pen_pct, ball_pct) in enumerate(dino_rows):
+        y = 432 + 33 * i
+        fig.label(26, y + 6, name, 18.0, NAVY)
+        for x, pct in [(256, pen_pct), (693, ball_pct)]:
+            fig.rect(x, y - 7, 274, 14, "#CDDFDE")
+            fig.bar(x, y, 274, pct, None, 100, TEAL, x + 365, 0)
+            fig.label(x + 366, y + 6, "%", 18, NAVY, True)
+    fig.label(
+        26,
+        544,
+        "Shang et al., Theia Table 12 (100 single-view demos). Pen sits in the same tier; Relocate exceeds single-view BC.",
+        16.2,
+        MUTED,
+    )
     fig.save("adroit_visual_comparison.svg")
 
 
 def pen_scores(pen, stress):
-    fig = Figure("Adroit Pen across three protocols", "Success percentages on the left and D4RL normalized "
-                 "returns on the right. The local runs use dual RGB views and joint angles.", 541)
+    fig = Figure(
+        "Adroit Pen against 100-demo visual encoders and state offline RL",
+        "Left: Theia/CortexBench 100-demo visual success rates vs DINO-JEPA across Nominal, Visual DR 1.0, and L3 OOD. "
+        "Right: ReBRAC Table 4 state-based D4RL normalized returns vs pure-vision DINO-JEPA.",
+        598,
+    )
     fig.label(24, 45, "Adroit Pen", 31, NAVY, True, title=True)
-    fig.label(1096, 42, "Different inputs, demonstrations and evaluation rules", 19, MUTED, anchor="end")
+    fig.label(1096, 42, "100-demo visual tier & state-based D4RL reference (different protocols)", 18.5, MUTED, anchor="end")
     fig.line(20, 61, 1100, 61)
-    fig.line(567, 78, 567, 370)
-    for x, head, desc, source, ticks, precision in [
-        (25, "Success rate (%)", "DP3, Table II   /   10 demonstrations", DP3, [0, 25, 50, 75, 100], 0),
-        (588, "D4RL normalized return", "ReBRAC, Table 4   /   State observations", REBRAC, [0, 45, 90, 135, 180], 1),
-    ]:
-        fig.label(x, 94, head, 25, NAVY, True, title=True)
-        fig.label(x, 120, desc, 18, MUTED)
-        left, width = x+158, 236
-        fig.scale(left, 152, width, 370, ticks)
-        for i, (method, value, sd) in enumerate(source):
-            y = 177 + i*36
-            fig.label(x, y+6, method, 18.6)
-            fig.bar(left, y, width, value, sd, ticks[-1], BLUE, x+506, precision)
-    fig.line(746 + 236*100/180, 160, 746 + 236*100/180, 370, GOLD, 1.7, "4 4")
-    fig.rect(20, 384, 1080, 107, TINT)
-    fig.label(26, 410, "DINO-JEPA   /   Two RGB views and joint angles", 19, TEAL, True)
-    fig.label(1092, 410, "MPC   ·   One checkpoint", 18, TEAL, True, "end")
-    for i, (label, row) in enumerate([("Nominal", pen["jepa_mpc_clean"]),
-                                      ("Visual DR", stress["verify_50_seed_dr10_mpc"])]):
-        y = 438 + 34*i
-        n = row.get("episodes", row.get("n_episodes"))
-        fig.label(26, y+6, f"{label} ({n})", 18.4, NAVY)
-        for x, value, lim, prec in [(183, row["dapg20_sr"]*100, 100, 0),
-                                    (746, row["d4rl_normalized_score"], 180, 1)]:
-            fig.rect(x, y-7, 236, 14, "#CDDFDE")
-            fig.bar(x, y, 236, value, None, lim, TEAL, x+345, prec)
-        fig.label(528, y+6, "%", 18, NAVY, True)
-        fig.label(588, y+6, label, 18.4, NAVY)
-    fig.label(25, 517, "Whiskers reproduce reported variation where available. The dashed line marks the D4RL reference of 100.", 17.6, MUTED)
+    fig.line(567, 78, 567, 398)
+
+    # Left panel: Theia Table 12 Pen success rate (%)
+    fig.label(25, 94, "Success rate (%)", 25, NAVY, True, title=True)
+    fig.label(25, 119, "Theia Table 12   /   100 demos, 1 RGB (Clean)", 17.5, MUTED)
+    fig.scale(183, 150, 236, 398, [0, 25, 50, 75, 100])
+    for i, (method, value, sd) in enumerate(THEIA_PEN_SORTED):
+        y = 175 + i * 34
+        fig.label(25, y + 6, method, 18.2)
+        fig.bar(183, y, 236, value, sd, 100, BLUE, 548, 1)
+
+    # Right panel: ReBRAC Table 4 D4RL normalized return (state observations)
+    fig.label(588, 94, "D4RL normalized return", 25, NAVY, True, title=True)
+    fig.label(588, 119, "ReBRAC Table 4   /   State observations (pen-expert)", 17.5, MUTED)
+    fig.scale(746, 150, 236, 398, [0, 45, 90, 135, 180])
+    for i, (method, value, sd) in enumerate(REBRAC):
+        y = 175 + i * 38
+        fig.label(588, y + 6, method, 18.2)
+        fig.bar(746, y, 236, value, sd, 180, BLUE, 1096, 1)
+    fig.line(746 + 236 * 100 / 180, 158, 746 + 236 * 100 / 180, 398, GOLD, 1.7, "4 4")
+
+    # Bottom teal band: DINO-JEPA across Nominal, Visual DR 1.0, and L3 5-Way OOD
+    fig.rect(20, 410, 1080, 140, TINT)
+    fig.label(26, 435, "DINO-JEPA   /   2 RGB views + 24 joint angles (no pen pose/vel; 300 expert eps)", 18.2, TEAL, True)
+    fig.label(1092, 435, "MPC · One checkpoint", 17.5, TEAL, True, "end")
+
+    dino_pen_rows = [
+        ("Nominal (20)", pen["jepa_mpc_clean"]),
+        ("Visual DR (50)", stress["verify_50_seed_dr10_mpc"]),
+        ("L3 OOD (30)", stress["hard_ood_l3_mpc"]),
+    ]
+    for i, (label, row) in enumerate(dino_pen_rows):
+        y = 465 + 34 * i
+        fig.label(26, y + 6, label, 18.0, NAVY)
+        fig.rect(183, y - 7, 236, 14, "#CDDFDE")
+        fig.bar(183, y, 236, row["dapg20_sr"] * 100, None, 100, TEAL, 530, 0)
+        fig.label(531, y + 6, "%", 18, NAVY, True)
+
+        fig.label(588, y + 6, label, 18.0, NAVY)
+        fig.rect(746, y - 7, 236, 14, "#CDDFDE")
+        fig.bar(746, y, 236, row["d4rl_normalized_score"], None, 180, TEAL, 1096, 1)
+
+    fig.label(
+        25,
+        575,
+        "Whiskers show published ± spreads. Dashed line = D4RL expert (100). 10-demo baselines excluded (see docs/comparisons.md).",
+        15.8,
+        MUTED,
+    )
     fig.save("pen_public_comparison.svg")
 
 
@@ -219,7 +265,7 @@ def ablation_table(rows, chinese):
     for i, row in enumerate(rows):
         for col, (x, value) in enumerate(zip(columns, row)):
             emphasis = col == 6 and value != "0"
-            table.label(x, 90 + 46*i, labels.get(value, value), 23, NAVY, emphasis,
+            table.label(x, 90 + 46 * i, labels.get(value, value), 23, NAVY, emphasis,
                         "start" if col < 2 else "middle", title=True)
     table.save("paired_outcomes_zh.svg" if chinese else "paired_outcomes.svg")
 
@@ -228,6 +274,8 @@ if __name__ == "__main__":
     arm = suites("robustness_report_v5.json")
     ball = suites("adroit/stage1_eval_report.json")
     pen = suites("adroit_pen/stage1_eval_report.json")
+    pen_stress = load("adroit_pen/stress_test_report.json")
+    ball_stress = load("adroit/stress_test_report.json")
     matched_outcomes(arm, ball, pen)
-    visual_scores(pen, ball)
-    pen_scores(pen, load("adroit_pen/stress_test_report.json"))
+    visual_scores(pen, ball, pen_stress, ball_stress)
+    pen_scores(pen, pen_stress)
