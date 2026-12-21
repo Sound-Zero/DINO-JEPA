@@ -1,6 +1,6 @@
-# Adroit-DINO-JEPA v5 (30-DoF Shadow Hand Extension)
+# DINO-JEPA — 30-DoF Shadow Hand Extension (Adroit)
 
-Validates the exact **`PiPER-DINO-JEPA v5`** Pure-Transformer World-Action Architecture (`45.17M` params) on the canonical 30-DoF multi-fingered dexterous Pick-and-Place benchmark **`AdroitHandRelocate-v1`** (6-DoF wrist + 24-DoF Shadow Hand in live MuJoCo 4.2 physics).
+Validates the exact **`DINO-JEPA`** Pure-Transformer World-Action Architecture (`45.17M` params) on the canonical 30-DoF multi-fingered dexterous Pick-and-Place benchmark **`AdroitHandRelocate-v1`** (6-DoF wrist + 24-DoF Shadow Hand in live MuJoCo 4.2 physics).
 
 ## Key Architecture Transfer (Zero Architectural Hackery)
 - **Dual-View Stereo DINOv2-S/14 (`22.06M`)**: `84°` orthogonal oblique global + close-up side views (`192×192×3`), blocks `0–7` frozen, `8–11 + norm` fine-tuned.
@@ -39,7 +39,7 @@ python adroit/models/test_models.py
 # 3. Build dual-view live-physics dataset (180 expert + 25 fail/drop + 25 empty-hand decoys from Minari D4RL/relocate/expert-v2)
 python adroit/data/build_adroit_dataset.py
 
-# 4. Train Stage 1 Adroit-DINO-JEPA v5 (~33 min on RTX 4090 / 20GB GPU)
+# 4. Train Stage 1 DINO-JEPA (Adroit 30-DoF, ~33 min on RTX 4090 / 20GB GPU)
 python adroit/train/train_stage1.py --steps 3500 --batch-size 24 --lr 3e-4
 
 # 5. Run 10-second causal-confusion sensitivity probe
