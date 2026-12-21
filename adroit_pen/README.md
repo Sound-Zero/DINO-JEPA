@@ -1,6 +1,13 @@
 # DINO-JEPA — 24-DoF Shadow Hand In-Hand Pen Spinning (`AdroitHandPen-v1`)
 
+<p>
+  <a href="../README.md">← Back to DINO-JEPA (English)</a> ·
+  <a href="../README_ZH.md">简体中文主文档</a>
+</p>
+
 Validates **`DINO-JEPA`** (`45.91M` params, Pure-Transformer, zero BatchNorm) on the classic 24-DoF pure in-hand dexterous manipulation benchmark **`AdroitHandPen-v1`** (fixed wrist, five-finger gaiting to reorient a pen to arbitrary 3D target orientations in live MuJoCo 4.2 physics—strictly from dual-view RGB + static finger joint angles, with zero pen pose or velocity inputs).
+
+![AdroitPen-DINO-JEPA Benchmark Summary](../docs/media/adroit_pen/stage1_benchmark.png)
 
 ## Key Architecture Adaptation
 - **94° Orthogonal Stereo Close-Up Views (`192×192×3`)**: `pen_top` (overhead palm) + `pen_side` (oblique side) shared through `DINOv2-S/14` (`blocks 0–7` frozen, `8–11 + norm` fine-tuned) to eliminate 3D pen pitch/orientation ambiguity under finger occlusion.
@@ -25,6 +32,12 @@ Validates **`DINO-JEPA`** (`45.91M` params, Pure-Transformer, zero BatchNorm) on
 - **Visual vs. Proprio Dominance (`sensitivity_probe.py`)**: **`6.51×`** at init grip (`t=0..10`), **`4.21×`** during mid-spin finger gaiting (`t=15..45`), **`3.17×`** during fine alignment (`t=50..85`), **`4.70×` overall**.
 - **Velocity Isolation (`VelSens`)**: **`0.00000`** (`max_abs = 0.00e+00`, exact zero).
 - **Decoy Audit (`stress_test.py`)**: Across `10` empty-hand curling decoys, `vis_V = 0.071`, `vis_Fail = 0.985`, `P(in_hand) = 0.000`; across `10` wrong-angle decoys, `vis_V = 0.173`, `vis_Fail = 0.671` (`OVERALL_AUDIT = PASS`).
+
+### Visual Evidence & Training Diagnostics
+- [Stage 1 training curves](../docs/media/adroit_pen/stage1_training_curves.png) · [Dual-view camera preview](../docs/media/adroit_pen/pen_cam_preview.png)
+- [Clean rollout MP4](../docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS.mp4) · [Clean storyboard](../docs/media/adroit_pen/jepa_mpc_clean_ep0_s50000_PASS_strip.png)
+- [Visual DR 1.0 rollout MP4](../docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [Visual DR 1.0 storyboard](../docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
+- Raw JSON reports: [Paired eval](../docs/media/adroit_pen/stage1_eval_report.json) · [Sensitivity probe](../docs/media/adroit_pen/sensitivity_probe.json) · [50-seed DR & L3 stress](../docs/media/adroit_pen/stress_test_report.json)
 
 ## Quick Start
 

@@ -39,7 +39,7 @@
 
 **DINO-JEPA** 是一个约 45M 参数的纯 Transformer 世界-动作模型（World–Action Model），面向基于视觉的机器人操作任务。它把 **Flow-Matching 动作块（Action-Chunking）策略**、**JEPA（联合嵌入预测架构）世界模型**和**安全门控潜空间 MPC** 整合成了一套端到端闭环框架。
 
-工作流程很直观：策略网络根据双目 RGB 画面和机械臂当前位姿，一口气提出多组候选动作序列；世界模型则在 latent space（潜空间）里提前推演每组动作的后果，把容易翻车的候选筛掉，挑最稳妥的一组去执行。我们在两种差异很大的机器人本体上验证了同一套架构：
+工作流程很直观：策略网络根据双目 RGB 画面和机械臂当前位姿，一口气提出多组候选动作序列；世界模型则在 latent space（潜空间）里提前推演每组动作的后果，把容易翻车的候选筛掉，挑最稳妥的一组去执行。我们在**两种差异很大的机器人本体、三项递进操作基准**上验证了同一套架构：
 
 - **6 轴松灵 AgileX PiPER（Isaac Sim 4.5 仿真 + 真机）：** 工业支架抓取与条件 180° 空中翻面。在视觉和物理全量 Domain Randomization（DR）测试中，开启潜空间 MPC 完成了 **16/20（80%）** 次摆放，不开规划直接跑纯策略只完成了 **10/20（50%）**。
 - **30 自由度 Shadow Hand（`AdroitHandRelocate-v1`，MuJoCo 4.2）：** 纯视觉灵巧手搬球（本体输入中彻底屏蔽球和目标坐标）。同种子视觉随机化测试中，纯策略和 MPC 均达到 **20/20（100%）**；另一组 50 种子视觉 DR 验证中，MPC 达到 **49/50（98%）**。
@@ -47,7 +47,7 @@
 
 ### 核心设计
 
-- **102-Token 结构化潜空间：** 双视角共享 `DINOv2-S/14` 视觉主干（前 8 层冻结保泛化，后 4 层微调适配任务），用无损 `2 × 2` patch merging（每视角 `7 × 7` 空间 token）加可微 Spatial Softmax 关键点保留几何精度，全程纯 `LayerNorm`（零 `BatchNorm` 统计漂移）。
+- **结构化空间潜空间：** 双视角共享 `DINOv2-S/14` 视觉主干（前 8 层冻结保泛化，后 4 层微调适配任务），用无损 `2 × 2` patch merging（每视角 `7 × 7` 空间 token）加可微 Spatial Softmax 关键点保留几何精度（PiPER / Adroit 搬球为 `102` token，Adroit 转笔为 `103` 视觉+静态 token、无速度通道），全程纯 `LayerNorm`（零 `BatchNorm` 统计漂移）。
 - **防“抄近路”的策略输入隔离：** Flow-Matching DiT 策略只能看最近 3 帧的视觉历史 + 当前这一帧的静态位姿（共 `301` 个 token），把历史位姿和关节速度彻底挡在门外，逼策略老老实实看图干活，而不是靠机械臂惯性外推动作。
 - **多尺度 EMA-JEPA 世界模型：** 6 层 block-causal Transformer 在潜空间里同时学 1 步细粒度（fine）和 16 步大跨度（macro）动态，对齐 stop-gradient EMA 目标编码器，并结合 `SIGReg`、`SADL`、`VICReg` 三个正则项防止表征坍缩。
 - **纯视觉 Critic 与安全门控 MPC：** 把纯视觉 critic 和全状态 critic 拆开联合打分，防止“空手伸到目标区骗分”；推理时默认信任策略的确定性均值输出，只有候选动作同时过风险门槛和得分增益门槛才接管切换。
@@ -169,6 +169,8 @@ Shadow Hand 灵巧手要把球搬到绿色目标 `10 cm` 以内并[连续稳住 
 
 ![Adroit Pen 视觉 DR 1.0 下纯视觉五指 180 度手内转笔分镜](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
 
+> **图 3：视觉 DR（`1.0`）下 24 自由度纯视觉手内转笔闭环分镜。** 时间从左向右推进（`t = 0 → 100`，`seed = 50000`）。仅凭双目 RGB（掌心俯视 + 94° 斜侧视），五指步态将蓝帽笔反相翻转近 180°（`cos = −0.81 → +1.00`，对齐 `52` 步，`D4RL 103.4`），纯视觉 critic 同步准确追踪进度（`V: 0.07 → 1.00`，`P_fail = 0.00`）。
+
 原始数据与图表：[配对评测 JSON](docs/media/adroit_pen/stage1_eval_report.json) · [压测报告 JSON](docs/media/adroit_pen/stress_test_report.json) · [基准图](docs/media/adroit_pen/stage1_benchmark.png) · [训练曲线](docs/media/adroit_pen/stage1_training_curves.png)
 
 <details>
@@ -272,6 +274,7 @@ python adroit/eval/stress_test.py
 
 ```bash
 python -m pip install -r adroit_pen/requirements_adroit_pen.txt
+python adroit_pen/models/test_models.py
 python adroit_pen/data/build_pen_dataset.py
 python adroit_pen/train/train_stage1.py --max-steps 4000 --batch-size 32 --eval-every 500
 python adroit_pen/eval/sensitivity_probe.py

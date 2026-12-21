@@ -39,7 +39,7 @@
 
 **DINO-JEPA** is a ~45M-parameter pure-Transformer world–action model for visuomotor robotic manipulation. It combines a **flow-matching action-chunking policy** with a **joint-embedding predictive architecture (JEPA)** world model and **safety-gated latent MPC**.
 
-From two RGB camera views and current robot proprioception, the policy proposes candidate action sequences, while the world model rolls out their consequences in latent space to filter risky trajectories before execution. We evaluate the same architecture across two distinct embodiments:
+From two RGB camera views and current robot proprioception, the policy proposes candidate action sequences, while the world model rolls out their consequences in latent space to filter risky trajectories before execution. We evaluate the same architecture across **three manipulation benchmarks spanning two distinct embodiments**:
 
 - **6-DOF AgileX PiPER (Isaac Sim 4.5 + real hardware):** Conditional bracket grasping and 180° reorientation. Under full visual and physical domain randomization, latent MPC completed **16/20 (80%)** placements versus **10/20 (50%)** for direct policy execution.
 - **30-DoF Shadow Hand (`AdroitHandRelocate-v1`, MuJoCo 4.2):** Dexterous ball relocation from vision without object coordinates in proprioception. Both controllers completed **20/20 (100%)** matched visually randomized trials, and MPC achieved **49/50 (98%)** on a separate 50-seed visual-DR test.
@@ -47,7 +47,7 @@ From two RGB camera views and current robot proprioception, the policy proposes 
 
 ### Key Features
 
-- **Structured 102-Token Latent Space:** Shared `DINOv2-S/14` visual backbone (blocks 0–7 frozen, 8–11 fine-tuned) with lossless `2 × 2` patch merging (`7 × 7` spatial tokens per view), differentiable Spatial Softmax keypoints, and pure `LayerNorm` (zero `BatchNorm` drift).
+- **Structured Spatial Latent Space:** Shared `DINOv2-S/14` visual backbone (blocks 0–7 frozen, 8–11 fine-tuned) with lossless `2 × 2` patch merging (`7 × 7` spatial tokens per view), differentiable Spatial Softmax keypoints (`102` tokens on PiPER/Relocate; `103` visual+static tokens on Adroit Pen), and pure `LayerNorm` (zero `BatchNorm` drift).
 - **Anti-Copycat Policy Conditioning:** The flow-matching DiT policy attends strictly to visual history and current static pose (`301` tokens across 3 frames), blocking proprioceptive history and joint velocity to prevent motion-extrapolation shortcuts.
 - **Multi-Horizon EMA-JEPA World Model:** A 6-layer block-causal Transformer predicts both 1-step fine dynamics and 16-step macro transitions in latent space against a stop-gradient EMA target encoder regularized by `SIGReg`, `SADL`, and `VICReg`.
 - **Visual-Grounded Critics & Safety-Gated MPC:** Dual visual-only and full-state critics score progress and failure risk to prevent empty-gripper reward hacking. A safety gate retains the deterministic policy output by default and overrides only when an alternative passes risk and score checks.
@@ -169,6 +169,8 @@ On the paired nominal suite, MPC rescued `1` episode with `0` regressions (`+5.0
 
 ![Adroit Pen 180-degree in-hand spin under Visual DR 1.0](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS_strip.png)
 
+> **Figure 3. Closed-loop 24-DoF in-hand pen spinning under Visual DR (`1.0`).** Time runs from left to right (`t = 0 → 100`, `seed = 50000`). From dual-view RGB (`pen_top` + `pen_side`) alone, five-finger gaiting rotates the blue-capped pen nearly 180° (`cos = −0.81 → +1.00`, `52` aligned steps, `D4RL 103.4`) while the visual-only critic tracks progress (`V: 0.07 → 1.00`, `P_fail = 0.00`).
+
 Reports & media: [Paired JSON](docs/media/adroit_pen/stage1_eval_report.json) · [Stress test JSON](docs/media/adroit_pen/stress_test_report.json) · [Benchmark plot](docs/media/adroit_pen/stage1_benchmark.png) · [Training curves](docs/media/adroit_pen/stage1_training_curves.png)
 
 <details>
@@ -272,6 +274,7 @@ Self-contained reproduction using MuJoCo and `farama-minari/D4RL:pen/expert-v2` 
 
 ```bash
 python -m pip install -r adroit_pen/requirements_adroit_pen.txt
+python adroit_pen/models/test_models.py
 python adroit_pen/data/build_pen_dataset.py
 python adroit_pen/train/train_stage1.py --max-steps 4000 --batch-size 32 --eval-every 500
 python adroit_pen/eval/sensitivity_probe.py
