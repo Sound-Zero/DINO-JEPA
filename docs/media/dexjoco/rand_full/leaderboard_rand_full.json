@@ -1,0 +1,391 @@
+{
+  "regime": "rand_full",
+  "evaluated_tasks": [
+    "water_plant",
+    "bimanual_unlock_ipad"
+  ],
+  "num_evaluated": 2,
+  "num_total": 11,
+  "official_versions": [
+    "v6.1"
+  ],
+  "version_progression": {},
+  "rows": [
+    {
+      "task": "water_plant",
+      "paper_name": "Water Plant",
+      "bimanual": false,
+      "evaluated": true,
+      "baselines": {
+        "DP-T": 56.0,
+        "DP-C": 54.0,
+        "ACT": 52.7,
+        "Pi0.5": 75.3,
+        "GR00T-N1.5": 66.0,
+        "DECO": 80.0
+      },
+      "best_baseline": 80.0,
+      "policy_only_mean_sr": 73.33333333333333,
+      "policy_only_std_sr": 9.237604307034013,
+      "jepa_mpc_mean_sr": 74.0,
+      "jepa_mpc_std_sr": 10.392304845413264,
+      "delta_sr_mpc": 0.6666666666666714,
+      "delta_vs_best_baseline": -6.0
+    },
+    {
+      "task": "hammer_nail",
+      "paper_name": "Hammer Nail",
+      "bimanual": false,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 18.7,
+        "DP-C": 19.3,
+        "ACT": 22.7,
+        "Pi0.5": 17.3,
+        "GR00T-N1.5": 38.7,
+        "DECO": 66.0
+      },
+      "best_baseline": 66.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "fold_glasses",
+      "paper_name": "Fold Glasses",
+      "bimanual": false,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 11.3,
+        "DP-C": 15.3,
+        "ACT": 7.3,
+        "Pi0.5": 39.3,
+        "GR00T-N1.5": 20.7,
+        "DECO": 52.0
+      },
+      "best_baseline": 52.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "pinch_tongs",
+      "paper_name": "Pinch Tongs",
+      "bimanual": false,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 18.7,
+        "DP-C": 28.7,
+        "ACT": 23.3,
+        "Pi0.5": 18.7,
+        "GR00T-N1.5": 5.3,
+        "DECO": 52.0
+      },
+      "best_baseline": 52.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "pick_bucket",
+      "paper_name": "Pick Bucket",
+      "bimanual": false,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 58.7,
+        "DP-C": 68.0,
+        "ACT": 36.0,
+        "Pi0.5": 78.7,
+        "GR00T-N1.5": 69.3,
+        "DECO": 88.0
+      },
+      "best_baseline": 88.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "click_mouse",
+      "paper_name": "Click Mouse",
+      "bimanual": false,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 25.3,
+        "DP-C": 34.7,
+        "ACT": 48.7,
+        "Pi0.5": 54.7,
+        "GR00T-N1.5": 74.0,
+        "DECO": 82.0
+      },
+      "best_baseline": 82.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "bimanual_photograph",
+      "paper_name": "Photograph /B",
+      "bimanual": true,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 7.3,
+        "DP-C": 8.7,
+        "ACT": 3.3,
+        "Pi0.5": 21.3,
+        "GR00T-N1.5": 18.7,
+        "DECO": 66.0,
+        "Coordi-pi": 28.7
+      },
+      "best_baseline": 66.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "bimanual_unlock_ipad",
+      "paper_name": "Unlock iPad /B",
+      "bimanual": true,
+      "evaluated": true,
+      "baselines": {
+        "DP-T": 2.0,
+        "DP-C": 12.0,
+        "ACT": 0.7,
+        "Pi0.5": 0.0,
+        "GR00T-N1.5": 0.0,
+        "DECO": 40.0,
+        "Coordi-pi": 28.0
+      },
+      "best_baseline": 40.0,
+      "policy_only_mean_sr": 30.0,
+      "policy_only_std_sr": 8.717797887081348,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": -10.0
+    },
+    {
+      "task": "bimanual_assembly",
+      "paper_name": "Assembly /B",
+      "bimanual": true,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 0.0,
+        "DP-C": 0.0,
+        "ACT": 0.0,
+        "Pi0.5": 0.0,
+        "GR00T-N1.5": 1.3,
+        "DECO": 16.0,
+        "Coordi-pi": 2.0
+      },
+      "best_baseline": 16.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "bimanual_hanoi",
+      "paper_name": "Hanoi /B",
+      "bimanual": true,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 0.7,
+        "DP-C": 9.3,
+        "ACT": 4.7,
+        "Pi0.5": 15.3,
+        "GR00T-N1.5": 0.0,
+        "DECO": 24.0,
+        "Coordi-pi": 36.0
+      },
+      "best_baseline": 36.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    },
+    {
+      "task": "bimanual_microwave_cook",
+      "paper_name": "Microwave /B",
+      "bimanual": true,
+      "evaluated": false,
+      "baselines": {
+        "DP-T": 21.3,
+        "DP-C": 62.7,
+        "ACT": 50.0,
+        "Pi0.5": 54.7,
+        "GR00T-N1.5": 42.0,
+        "DECO": 72.0,
+        "Coordi-pi": 66.7
+      },
+      "best_baseline": 72.0,
+      "policy_only_mean_sr": null,
+      "policy_only_std_sr": null,
+      "jepa_mpc_mean_sr": null,
+      "jepa_mpc_std_sr": null,
+      "delta_sr_mpc": null,
+      "delta_vs_best_baseline": null
+    }
+  ],
+  "aggregates": {
+    "Evaluated Subset (2 tasks)": {
+      "DP-T": 29.0,
+      "DP-C": 33.0,
+      "ACT": 26.700000000000003,
+      "Pi0.5": 37.65,
+      "GR00T-N1.5": 33.0,
+      "DECO": 60.0,
+      "Coordi-pi": 28.0,
+      "Policy": 51.666666666666664,
+      "JEPA-MPC": 74.0,
+      "BestOurs": 52.0,
+      "_counts": {
+        "DP-T": 2,
+        "DP-C": 2,
+        "ACT": 2,
+        "Pi0.5": 2,
+        "GR00T-N1.5": 2,
+        "DECO": 2,
+        "Coordi-pi": 1,
+        "Policy": 2,
+        "JEPA-MPC": 1,
+        "BestOurs": 2
+      },
+      "_total_tasks": 2
+    },
+    "Canary Subset (2/3)": {
+      "DP-T": 29.0,
+      "DP-C": 33.0,
+      "ACT": 26.700000000000003,
+      "Pi0.5": 37.65,
+      "GR00T-N1.5": 33.0,
+      "DECO": 60.0,
+      "Coordi-pi": 28.0,
+      "Policy": 51.666666666666664,
+      "JEPA-MPC": 74.0,
+      "BestOurs": 52.0,
+      "_counts": {
+        "DP-T": 2,
+        "DP-C": 2,
+        "ACT": 2,
+        "Pi0.5": 2,
+        "GR00T-N1.5": 2,
+        "DECO": 2,
+        "Coordi-pi": 1,
+        "Policy": 2,
+        "JEPA-MPC": 1,
+        "BestOurs": 2
+      },
+      "_total_tasks": 2
+    },
+    "Single-Arm Mean (6 tasks)": {
+      "DP-T": 31.450000000000003,
+      "DP-C": 36.666666666666664,
+      "ACT": 31.78333333333333,
+      "Pi0.5": 47.33333333333332,
+      "GR00T-N1.5": 45.666666666666664,
+      "DECO": 70.0,
+      "Coordi-pi": null,
+      "Policy": 73.33333333333333,
+      "JEPA-MPC": 74.0,
+      "BestOurs": 74.0,
+      "_counts": {
+        "DP-T": 6,
+        "DP-C": 6,
+        "ACT": 6,
+        "Pi0.5": 6,
+        "GR00T-N1.5": 6,
+        "DECO": 6,
+        "Coordi-pi": 0,
+        "Policy": 1,
+        "JEPA-MPC": 1,
+        "BestOurs": 1
+      },
+      "_total_tasks": 6
+    },
+    "Bimanual Mean (5 tasks)": {
+      "DP-T": 6.26,
+      "DP-C": 18.54,
+      "ACT": 11.74,
+      "Pi0.5": 18.26,
+      "GR00T-N1.5": 12.4,
+      "DECO": 43.6,
+      "Coordi-pi": 32.28,
+      "Policy": 30.0,
+      "JEPA-MPC": null,
+      "BestOurs": 30.0,
+      "_counts": {
+        "DP-T": 5,
+        "DP-C": 5,
+        "ACT": 5,
+        "Pi0.5": 5,
+        "GR00T-N1.5": 5,
+        "DECO": 5,
+        "Coordi-pi": 5,
+        "Policy": 1,
+        "JEPA-MPC": 0,
+        "BestOurs": 1
+      },
+      "_total_tasks": 5
+    },
+    "Overall Mean (11 tasks)": {
+      "DP-T": 20.0,
+      "DP-C": 28.427272727272726,
+      "ACT": 22.672727272727272,
+      "Pi0.5": 34.11818181818182,
+      "GR00T-N1.5": 30.545454545454547,
+      "DECO": 58.0,
+      "Coordi-pi": 32.28,
+      "Policy": 51.666666666666664,
+      "JEPA-MPC": 74.0,
+      "BestOurs": 52.0,
+      "_counts": {
+        "DP-T": 11,
+        "DP-C": 11,
+        "ACT": 11,
+        "Pi0.5": 11,
+        "GR00T-N1.5": 11,
+        "DECO": 11,
+        "Coordi-pi": 5,
+        "Policy": 2,
+        "JEPA-MPC": 1,
+        "BestOurs": 2
+      },
+      "_total_tasks": 11
+    }
+  },
+  "dev_runs": [
+    {
+      "file": "water_plant_v1_dev20.json",
+      "task": "water_plant",
+      "version": "v6.0",
+      "seeds": [
+        0
+      ],
+      "episodes_per_seed": 20,
+      "policy_only_mean_sr": 40.0,
+      "jepa_mpc_mean_sr": 50.0
+    }
+  ]
+}

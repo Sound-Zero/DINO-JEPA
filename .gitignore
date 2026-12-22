@@ -16,6 +16,9 @@ adroit/outputs/
 adroit/env/_gl/
 adroit_pen/outputs/
 adroit_pen/env/_gl/
+dexjoco/outputs/
+dexjoco/env/_gl/
+dexjoco/env/_mujoco34/
 weights/*.pt
 weights/*.pth
 *.pt
