@@ -1,0 +1,245 @@
+{
+  "task": "water_plant",
+  "paper_name": "Water Plant",
+  "bimanual": false,
+  "regime": "rand_full",
+  "version_tag": "v6.2",
+  "checkpoint": "outputs/checkpoints/rand_full/water_plant_v62_3k/stage2_best.pt",
+  "checkpoint_step": 500,
+  "split": "val",
+  "ode_steps": 8,
+  "ode_method": "shifted_euler",
+  "wall_seconds": 18.91,
+  "buckets": {
+    "early_reach": {
+      "num_samples": 24,
+      "num_unique_episodes": 10,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "overall_l2": 0.3026849627494812,
+        "pos_l2": 0.0570828840136528,
+        "rot6d_l2": 0.13326066732406616,
+        "finger_l2": 0.25208956003189087,
+        "overall_mae": 0.04220842197537422,
+        "max_abs": 0.7340576648712158,
+        "first4_mae": 0.021320870146155357
+      },
+      "EgoSens": {
+        "overall_l2": 0.05014737695455551,
+        "pos_l2": 0.015841348096728325,
+        "rot6d_l2": 0.026044433936476707,
+        "finger_l2": 0.03572749346494675,
+        "overall_mae": 0.007152012549340725,
+        "max_abs": 0.13037016987800598
+      },
+      "WristSens": {
+        "overall_l2": 0.313130259513855,
+        "pos_l2": 0.10865473747253418,
+        "rot6d_l2": 0.09211908280849457,
+        "finger_l2": 0.26461896300315857,
+        "overall_mae": 0.04402472823858261,
+        "max_abs": 0.7087475061416626
+      },
+      "VisSens": {
+        "overall_l2": 0.3228578269481659,
+        "pos_l2": 0.11292456090450287,
+        "rot6d_l2": 0.10237331688404083,
+        "finger_l2": 0.26850244402885437,
+        "overall_mae": 0.045376263558864594,
+        "max_abs": 0.6767352223396301
+      },
+      "PropSens": {
+        "overall_l2": 0.4455573558807373,
+        "pos_l2": 0.09357079863548279,
+        "rot6d_l2": 0.11848770081996918,
+        "finger_l2": 0.40692228078842163,
+        "overall_mae": 0.061385683715343475,
+        "max_abs": 1.033198595046997
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "pos_l2": 0.0,
+        "rot6d_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_ratio": 0.724615636319077,
+      "vis_to_prop_l2_ratio": 0.724615636319077,
+      "vis_to_prop_mae_ratio": 0.7391994486741003,
+      "vel_isolated_exact": true
+    },
+    "mid_manip": {
+      "num_samples": 24,
+      "num_unique_episodes": 10,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "overall_l2": 0.4902490973472595,
+        "pos_l2": 0.06426036357879639,
+        "rot6d_l2": 0.2458980679512024,
+        "finger_l2": 0.3777976632118225,
+        "overall_mae": 0.07006964832544327,
+        "max_abs": 0.7727091312408447,
+        "first4_mae": 0.04823194071650505
+      },
+      "EgoSens": {
+        "overall_l2": 0.10899853706359863,
+        "pos_l2": 0.014378458261489868,
+        "rot6d_l2": 0.06903998553752899,
+        "finger_l2": 0.073775514960289,
+        "overall_mae": 0.01563419960439205,
+        "max_abs": 0.23730701208114624
+      },
+      "WristSens": {
+        "overall_l2": 0.47746819257736206,
+        "pos_l2": 0.06854923814535141,
+        "rot6d_l2": 0.34828197956085205,
+        "finger_l2": 0.2665420472621918,
+        "overall_mae": 0.06549890339374542,
+        "max_abs": 0.9533942341804504
+      },
+      "VisSens": {
+        "overall_l2": 0.5785033106803894,
+        "pos_l2": 0.08409219980239868,
+        "rot6d_l2": 0.419741153717041,
+        "finger_l2": 0.32585543394088745,
+        "overall_mae": 0.07947373390197754,
+        "max_abs": 1.009925127029419
+      },
+      "PropSens": {
+        "overall_l2": 0.763717532157898,
+        "pos_l2": 0.10194449871778488,
+        "rot6d_l2": 0.3963301181793213,
+        "finger_l2": 0.5762208104133606,
+        "overall_mae": 0.10756836086511612,
+        "max_abs": 0.8085451126098633
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "pos_l2": 0.0,
+        "rot6d_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_ratio": 0.7574833447201581,
+      "vis_to_prop_l2_ratio": 0.7574833447201581,
+      "vis_to_prop_mae_ratio": 0.7388207207287703,
+      "vel_isolated_exact": true
+    },
+    "late_finish": {
+      "num_samples": 24,
+      "num_unique_episodes": 10,
+      "cross_episode_swap_rate": 1.0,
+      "gt_error": {
+        "overall_l2": 0.2794322371482849,
+        "pos_l2": 0.0354512482881546,
+        "rot6d_l2": 0.14776508510112762,
+        "finger_l2": 0.21236936748027802,
+        "overall_mae": 0.038415104150772095,
+        "max_abs": 0.9025497436523438,
+        "first4_mae": 0.027893705293536186
+      },
+      "EgoSens": {
+        "overall_l2": 0.10936584323644638,
+        "pos_l2": 0.012626121751964092,
+        "rot6d_l2": 0.05364977568387985,
+        "finger_l2": 0.08614327013492584,
+        "overall_mae": 0.014669249765574932,
+        "max_abs": 0.34920525550842285
+      },
+      "WristSens": {
+        "overall_l2": 0.2921122908592224,
+        "pos_l2": 0.03696536272764206,
+        "rot6d_l2": 0.1951650232076645,
+        "finger_l2": 0.1932898461818695,
+        "overall_mae": 0.03885263204574585,
+        "max_abs": 0.5274301767349243
+      },
+      "VisSens": {
+        "overall_l2": 0.3538753390312195,
+        "pos_l2": 0.04807400330901146,
+        "rot6d_l2": 0.23473688960075378,
+        "finger_l2": 0.23912763595581055,
+        "overall_mae": 0.04696154594421387,
+        "max_abs": 0.802710771560669
+      },
+      "PropSens": {
+        "overall_l2": 0.4941384196281433,
+        "pos_l2": 0.046692609786987305,
+        "rot6d_l2": 0.21981893479824066,
+        "finger_l2": 0.4003095030784607,
+        "overall_mae": 0.0651516392827034,
+        "max_abs": 1.1321885585784912
+      },
+      "VelSens": {
+        "overall_l2": 0.0,
+        "pos_l2": 0.0,
+        "rot6d_l2": 0.0,
+        "finger_l2": 0.0,
+        "overall_mae": 0.0,
+        "max_abs": 0.0
+      },
+      "vis_to_prop_ratio": 0.7161461747854442,
+      "vis_to_prop_l2_ratio": 0.7161461747854442,
+      "vis_to_prop_mae_ratio": 0.7208037504695806,
+      "vel_isolated_exact": true
+    }
+  },
+  "overall": {
+    "num_samples": 72,
+    "gt_error": {
+      "overall_l2": 0.35745543241500854,
+      "pos_l2": 0.05226483196020126,
+      "rot6d_l2": 0.17564127345879874,
+      "finger_l2": 0.28075219690799713,
+      "overall_mae": 0.05023105815052986,
+      "max_abs": 0.8031055132548014,
+      "first4_mae": 0.03248217205206553
+    },
+    "EgoSens": {
+      "overall_l2": 0.08950391908486684,
+      "pos_l2": 0.014281976036727428,
+      "rot6d_l2": 0.04957806505262852,
+      "finger_l2": 0.06521542618672053,
+      "overall_mae": 0.01248515397310257,
+      "max_abs": 0.34920525550842285
+    },
+    "WristSens": {
+      "overall_l2": 0.3609035809834798,
+      "pos_l2": 0.07138977944850922,
+      "rot6d_l2": 0.2118553618590037,
+      "finger_l2": 0.24148361881573996,
+      "overall_mae": 0.04945875455935796,
+      "max_abs": 0.9533942341804504
+    },
+    "VisSens": {
+      "overall_l2": 0.4184121588865916,
+      "pos_l2": 0.08169692133863767,
+      "rot6d_l2": 0.2522837867339452,
+      "finger_l2": 0.27782850464185077,
+      "overall_mae": 0.057270514468352,
+      "max_abs": 1.009925127029419
+    },
+    "PropSens": {
+      "overall_l2": 0.5678044358889262,
+      "pos_l2": 0.08073596904675166,
+      "rot6d_l2": 0.24487891793251038,
+      "finger_l2": 0.461150864760081,
+      "overall_mae": 0.07803522795438766,
+      "max_abs": 1.1321885585784912
+    },
+    "VelSens": {
+      "overall_l2": 0.0,
+      "pos_l2": 0.0,
+      "rot6d_l2": 0.0,
+      "finger_l2": 0.0,
+      "overall_mae": 0.0,
+      "max_abs": 0.0
+    },
+    "vis_to_prop_ratio": 0.7368948399135814,
+    "vis_to_prop_l2_ratio": 0.7368948399135814,
+    "vis_to_prop_mae_ratio": 0.733905903393108,
+    "vel_isolated_exact": true
+  }
+}

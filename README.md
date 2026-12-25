@@ -12,6 +12,7 @@
   <a href="https://developer.nvidia.com/isaac-sim"><img src="https://img.shields.io/badge/Isaac%20Sim-4.5-76b900.svg" alt="Isaac Sim 4.5"></a>
   <a href="adroit/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%2030--DoF-0077b6.svg" alt="MuJoCo Adroit 30-DoF"></a>
   <a href="adroit_pen/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%20Pen%2024--DoF-6f42c1.svg" alt="MuJoCo Adroit Pen 24-DoF"></a>
+  <a href="dexjoco/README.md"><img src="https://img.shields.io/badge/MuJoCo-DexJoCo%20v1.1%20(11%2F11)-15803d.svg" alt="MuJoCo DexJoCo v1.1 (11/11)"></a>
 </p>
 
 <p align="center">
@@ -32,16 +33,17 @@
 
 ## Overview
 
-**DINO-JEPA** is a robotic manipulation model with about 45 million parameters. Its flow-matching policy proposes actions from two RGB views and the robot’s current pose. A joint-embedding predictive architecture (JEPA) predicts the consequences of those actions. A model predictive controller (MPC) evaluates candidate sequences in latent space before the robot moves.
+**DINO-JEPA** is a compact robotic manipulation architecture (`~45M` parameters on PiPER / Adroit; `73.8–75.7M` on DexJoCo v1.1 `v6.2`). Its flow-matching policy proposes action chunks from multi-view RGB observations and static robot proprioception. A joint-embedding predictive architecture (JEPA) predicts future latent states conditioned on candidate actions, and a latent model predictive controller (MPC) evaluates candidate rollouts before execution.
 
 ![Simulation sequences for pen reorientation, ball relocation and bracket flipping, shown in time order.](docs/media/manipulation_tasks.png)
 
-**Figure 1. Three manipulation tasks.** Each row shows one successful simulation from left to right. The Pen sequence shows the blue-capped pen rotating toward the green target. Relocate shows two synchronized views per time step. PiPER flips the bracket before placement.
+**Figure 1. Representative manipulation rollouts.** Each row shows one successful simulation from left to right. The Pen sequence shows the blue-capped pen rotating toward the green target. Relocate shows two synchronized views per time step. PiPER flips the bracket before placement.
 
-[Pen video](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [Ball relocation](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4) · [Bracket flip](docs/media/full_dr_mpc_flip_ep2_PASS.mp4) · [Direct transfer](docs/media/full_dr_mpc_direct_ep1_PASS.mp4)
+[DexJoCo Unlock iPad /B (#1)](docs/media/dexjoco/rand_full/demos/bimanual_unlock_ipad_rand_full_policy_only_s0_ep03_seed3_PASS.mp4) · [DexJoCo Pinch Tongs (#1)](docs/media/dexjoco/rand_full/demos/pinch_tongs_rand_full_policy_only_s0_ep01_seed1_PASS.mp4) · [Pen video](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [Ball relocation](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4) · [Bracket flip](docs/media/full_dr_mpc_flip_ep2_PASS.mp4)
 
-| Randomized simulation | Direct policy | Latent MPC | What changed with planning |
+| Randomized simulation | Direct policy | Latent MPC | Key finding |
 |:---|---:|---:|:---|
+| [DexJoCo v1.1 `rand_full` (11/11, 3×50)](docs/media/dexjoco/LEADERBOARD.md) | **41.4%** | **39.8%** | **#2 overall** (single-arm `57.2%`, bimanual `22.4%`); beats 3B π₀.₅ (`34.1%`) & GR00T-N1.5 (`30.5%`); **#1** on `Unlock iPad /B` (`50.0%`) & `Pinch Tongs` (`52.7%`); MPC `+6.7 pp` on `Microwave /B`. |
 | [Adroit Pen](docs/media/adroit_pen/stress_test_report.json) | 40/50 | **40/50 (80%)** | Each controller succeeded on two trials the other missed. Neither controller dropped the pen. |
 | [Adroit Relocate](docs/media/adroit/stress_test_report.json) | — | **49/50 (98%)** | This 50-seed run evaluated MPC only. |
 | [PiPER](docs/media/robustness_report_v5.json) | 10/20 | **16/20 (80%)** | Four additional flips and two additional direct transfers succeeded. |
@@ -56,26 +58,72 @@ PiPER uses domain randomization (DR) for both appearance and physics. The Adroit
 
 Each view passes through a shared DINOv2-S/14 encoder. Blocks 0–7 stay frozen and blocks 8–11 are fine-tuned. Patch merging produces 49 spatial tokens per view. Spatial softmax adds one keypoint token per view on PiPER and Relocate, or two on Pen.
 
-The policy attends to three visual frames and the current static pose. On PiPER, a six-layer Transformer with block-causal attention processes all 306 tokens across the three frames for prediction. The [PiPER predictor](models/jepa_lewam.py) and [Relocate predictor](adroit/models/jepa_adroit.py) also receive joint velocities. The [Pen model](adroit_pen/models/jepa_pen.py) excludes velocities throughout and learns shorter prediction horizons for in-hand motion.
+The policy attends to multi-frame visual history and current static proprioception. On PiPER, a six-layer Transformer with block-causal attention processes all 306 tokens across three frames for prediction. The [PiPER predictor](models/jepa_lewam.py) and [Relocate predictor](adroit/models/jepa_adroit.py) also receive joint velocities. The [Pen model](adroit_pen/models/jepa_pen.py) and [DexJoCo v6.2 model](dexjoco/models/jepa_v6.py) exclude velocities throughout (`VelSens == 0.000000`). On DexJoCo v1.1, `v6.2` adds asymmetric wrist fine-detail extraction (`blk3 + blk7 + blk11` + zero-BN `28×28` `WristFineStem` + `16×16` fine wrist KV), exact 3-scale causal quadrant wrist memory, DECO-style decoupled proprioception AdaLN with 3-layer `MMDiT-Lite`, True Visual-CFG (`vis_drop_prob=0.10`), empty-hand-proof dual `V_vis = softmin_8(V_wrist, V_joint)`, and zero-lag `M=4` trimmed-$SE(3)$ consensus.
 
-| Configuration | PiPER | Adroit Relocate | Adroit Pen |
-|:---|:---|:---|:---|
-| Simulator | Isaac Sim 4.5, PhysX at 240 Hz | MuJoCo 4.2 | MuJoCo 4.2 |
-| Views | Overhead and wrist | Global and side | Palm and oblique side |
-| State inputs | 16 pose, 6 velocity | 33 pose, 30 velocity | 24 joint angles |
-| Tokens per frame | 100 visual, 2 robot | 100 visual, 2 robot | 102 visual, 1 robot |
-| Policy context | 301 tokens | 301 tokens | 307 tokens |
-| Prediction horizons | 1 and 16 steps | 1 and 16 steps | 1, 2, 4 and 8 steps |
-| Action sequence | 16 steps, 7 controls | 16 steps, 30 controls | 12 steps, 24 controls |
-| Replan every | 8 steps | 8 steps | 4 steps |
-| Checkpoint | Stage 2 | Stage 1, step 3,000 | Stage 1, step 4,000 |
-| Parameters | 44.95 M | 45.17 M | 45.91 M |
+| Configuration | PiPER | Adroit Relocate | Adroit Pen | DexJoCo v1.1 (`v6.2`) |
+|:---|:---|:---|:---|:---|
+| Simulator | Isaac Sim 4.5, PhysX 240 Hz | MuJoCo 4.2 | MuJoCo 4.2 | MuJoCo 3.4.0 (official unmodified) |
+| Views | Overhead and wrist (`V=2`) | Global and side (`V=2`) | Palm and oblique side (`V=2`) | Single-arm `ego+wrist` (`V=2`); Bimanual `ego+wrist_L/R` (`V=3`) |
+| State inputs | 16 pose, 6 velocity | 33 pose, 30 velocity | 24 joint angles | Static `agent_pos` only (`23→25D` / `46→50D`, zero vel) |
+| Visual history | 3 frames | 3 frames | 3 frames | 4 geometric frames `(-64,-24,-6,0)` + 3-scale wrist EMA |
+| Prediction horizons | 1 and 16 steps | 1 and 16 steps | 1, 2, 4 and 8 steps | 2, 8, 16 and 32 steps (`50 Hz`) |
+| Action sequence | 16 steps, 7 controls | 16 steps, 30 controls | 12 steps, 24 controls | 32 steps, `25D` / `50D` relative pose + fingers |
+| Replan every | 8 steps | 8 steps | 4 steps | 4 steps (`stride=2` on precision tasks) |
+| Checkpoint | Stage 2 | Stage 1, step 3,000 | Stage 1, step 4,000 | Stage 1 (`6k`/`8k`) + Stage 2 (`1k`) critic/OOD |
+| Parameters | 44.95 M | 45.17 M | 45.91 M | 73.83 M (single) / 75.74 M (bimanual) |
 
 The [training objective](models/losses.py) combines latent prediction, flow matching, auxiliary supervision and representation regularization. The target encoder tracks an exponential moving average of the online encoder weights. At inference, the controller scores 20 candidates using visual and full-state critics. It keeps the deterministic proposal unless another sequence passes the score and risk checks. [PiPER MPC](models/mpc_controller.py) predicts two consecutive 16-step transitions and checks the coated face orientation. [Pen MPC](adroit_pen/models/mpc_controller.py) evaluates the candidates at steps 2, 4 and 8.
 
 ## Results
 
-All comparisons below are strictly controlled: each policy–MPC pair evaluates the exact same checkpoint, sensors, environment, and seeds. External cross-paper baselines trained under different camera counts, demonstration sizes, auxiliary supervision, or success criteria are intentionally omitted.
+All comparisons below are strictly apples-to-apples:
+- On **DexJoCo v1.1 (`rand_full`, `arXiv:2605.16257`)**, we evaluate all **11 / 11 tasks** using the exact unmodified official simulator, official 100-demo datasets, matched official camera sets (`V=2` single-arm, `V=3` bimanual), non-privileged static proprioception only (`VelSens == 0.000000` on 11/11 tasks), and official `3 seeds × 50 episodes = 150 blind episodes/task` protocol, enabling direct comparison against Official Table 2 baselines.
+- On **PiPER, Adroit Relocate, and Adroit Pen**, each policy–MPC pair evaluates the exact same checkpoint, sensors, environment, and seeds; non-controlled external cross-paper baselines trained under differing cameras, demo counts, or success predicates are intentionally omitted.
+
+### DexJoCo v1.1 · Full 11-Task Official Benchmark (`rand_full`)
+
+DINO-JEPA `v6.2` (`73.83 M` single-arm, `75.74 M` bimanual) was trained and blind-evaluated across all 6 single-arm and 5 bimanual tasks (**3,300 paired official episodes**). All checkpoint and CFG selections strictly used disjoint development seeds (`9000..9009`).
+
+![DexJoCo v1.1 rand_full official 11-task 3x50 leaderboard comparing DINO-JEPA v6.2 against Table 2 baselines.](docs/media/dexjoco/rand_full/leaderboard_rand_full.png)
+
+**Figure 2b. DexJoCo v1.1 (`rand_full`) Official 3×50 Leaderboard (11 / 11 tasks).** On the strict 11/11 macro-average, DINO-JEPA `v6.2` ranks **#2 overall** (`41.4%` Policy / `39.8%` JEPA-MPC), behind DECO (`58.0%`) while surpassing 3B π₀.₅ (`34.1%`, `+7.3 pp`), 3B GR00T-N1.5 (`30.5%`, `+10.9 pp`), DP-C (`28.4%`), ACT (`22.7%`), and DP-T (`20.0%`) with ~40× fewer parameters.
+
+**Table 1b. DexJoCo v1.1 (`rand_full`) Official 3×50 Success Rate (`mean ± sample_std %`, 150 blind episodes/task)**
+
+| Task | Arm | DP-T | DP-C | ACT | π₀.₅ (3B) | GR00T (3B) | DECO | Coordi-π (3B) | **v6.2 Policy** | **v6.2 MPC** | ΔSR (MPC) |
+|:---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Water Plant](docs/media/dexjoco/rand_full/water_plant_v62_official_3x50.json) | Single | 56.0 | 54.0 | 52.7 | 75.3 | 66.0 | **80.0** | — | 79.3 ± 2.3 | 79.3 ± 4.6 | +0.0 |
+| [Hammer Nail](docs/media/dexjoco/rand_full/hammer_nail_v62_official_3x50.json) | Single | 18.7 | 19.3 | 22.7 | 17.3 | 38.7 | **66.0** | — | 44.0 ± 5.3 | 44.7 ± 1.2 | +0.7 |
+| [Fold Glasses](docs/media/dexjoco/rand_full/fold_glasses_v62_official_3x50.json) | Single | 11.3 | 15.3 | 7.3 | 39.3 | 20.7 | **52.0** | — | 35.3 ± 3.1 | 34.0 ± 2.0 | -1.3 |
+| [Pinch Tongs](docs/media/dexjoco/rand_full/pinch_tongs_v62_official_3x50.json) | Single | 18.7 | 28.7 | 23.3 | 18.7 | 5.3 | 52.0 | — | **52.7 ± 8.1** | 45.3 ± 4.2 | -7.3 |
+| [Pick Bucket](docs/media/dexjoco/rand_full/pick_bucket_v62_official_3x50.json) | Single | 58.7 | 68.0 | 36.0 | 78.7 | 69.3 | **88.0** | — | 64.0 ± 5.3 | 63.3 ± 11.7 | -0.7 |
+| [Click Mouse](docs/media/dexjoco/rand_full/click_mouse_v62_official_3x50.json) | Single | 25.3 | 34.7 | 48.7 | 54.7 | 74.0 | **82.0** | — | 68.0 ± 7.2 | 61.3 ± 1.2 | -6.7 |
+| [Photograph /B](docs/media/dexjoco/rand_full/bimanual_photograph_v62_official_3x50.json) | Biman | 7.3 | 8.7 | 3.3 | 21.3 | 18.7 | **66.0** | 28.7 | 28.7 ± 5.0 | 23.3 ± 4.2 | -5.3 |
+| [Unlock iPad /B](docs/media/dexjoco/rand_full/bimanual_unlock_ipad_v62_official_3x50.json) | Biman | 2.0 | 12.0 | 0.7 | 0.0 | 0.0 | 40.0 | 28.0 | **50.0 ± 3.5** | 46.7 ± 4.2 | -3.3 |
+| [Assembly /B](docs/media/dexjoco/rand_full/bimanual_assembly_v62_official_3x50.json) | Biman | 0.0 | 0.0 | 0.0 | 0.0 | 1.3 | **16.0** | 2.0 | 0.0 ± 0.0 | 0.0 ± 0.0 | +0.0 |
+| [Hanoi /B](docs/media/dexjoco/rand_full/bimanual_hanoi_v62_official_3x50.json) | Biman | 0.7 | 9.3 | 4.7 | 15.3 | 0.0 | 24.0 | **36.0** | 2.7 ± 1.2 | 2.0 ± 2.0 | -0.7 |
+| [Microwave /B](docs/media/dexjoco/rand_full/bimanual_microwave_cook_v62_official_3x50.json) | Biman | 21.3 | 62.7 | 50.0 | 54.7 | 42.0 | **72.0** | 66.7 | 30.7 ± 6.4 | 37.3 ± 2.3 | **+6.7** |
+| **Single-Arm Mean (6/6)** | — | 31.5 | 36.7 | 31.8 | 47.3 | 45.7 | **70.0** | — | 57.2 | 54.7 | -2.6 |
+| **Bimanual Mean (5/5)** | — | 6.3 | 18.5 | 11.7 | 18.3 | 12.4 | **43.6** | 32.3 | 22.4 | 21.9 | -0.5 |
+| **Overall Mean (11/11)** | — | 20.0 | 28.4 | 22.7 | 34.1 | 30.5 | **58.0** | *32.3 (5/11)* | **41.4** | **39.8** | -1.6 |
+
+- **Strengths:** Achieves **#1** across all baselines on `Unlock iPad /B` (`50.0%`, `+10.0 pp` over DECO, while 3B π₀.₅ and GR00T score `0.0%`) and `Pinch Tongs` (`52.7%`), reaches `79.3%` on `Water Plant`, and delivers `+6.7 pp` paired JEPA-MPC recovery on multi-stage `Microwave /B` (`30.7% → 37.3%`, `24` rescued vs `14` regressed, cutting seed std from `6.4%` to `2.3%`).
+- **Observed limitations:** Long-horizon global-state bimanual tasks (`Hanoi /B` `2.7%`, `Assembly /B` `0.0%`, `Microwave /B` `30.7%→37.3%`) exhibit the lowest `EgoSens` across all 11 tasks (`0.058–0.076`), indicating that v6.2's wrist-centric high-res pathways and `ego_dropout=0.25` under-weight global scene state tracking. On fine-contact tasks, single-candidate (`M=1`) MPC overrides add variance relative to the `M=4` consensus policy anchor (`185` total rescued vs `212` regressed across 1,650 pairs).
+
+[DexJoCo module guide](dexjoco/README.md) · [Full 11/11 Leaderboard](docs/media/dexjoco/LEADERBOARD.md) · [Summary JSON](docs/media/dexjoco/rand_full/leaderboard_rand_full.json)
+
+<details>
+<summary>DexJoCo v1.1 compliance probes (11/11 VelSens == 0.000000), v6.1 → v6.2 progression, and official PASS demos</summary>
+
+- **Non-privileged causal probe audit (`11 / 11 PASS`):** Every task verified exact `VelSens max_abs == 0.000000`, with visual-to-proprioception sensitivity ratios (`Vis/Prop`) ranging from `0.66×` (`Microwave /B`) to `1.30×` (`Hammer Nail`) — full per-task audit in [dexjoco/README.md](dexjoco/README.md#causal-sensitivity-probe--diagnostics-audit-11--11-pass).
+- **Version progression (`v6.1 → v6.2`, Official 3×50):** `Water Plant` `73.3% → 79.3%` (`+6.0 pp`), `Unlock iPad /B` `30.0% → 50.0%` (`+20.0 pp`).
+- **Official `rand_full` PASS rollouts:**
+  [Unlock iPad /B MP4](docs/media/dexjoco/rand_full/demos/bimanual_unlock_ipad_rand_full_policy_only_s0_ep03_seed3_PASS.mp4) ([strip](docs/media/dexjoco/rand_full/demos/bimanual_unlock_ipad_rand_full_policy_only_s0_ep03_seed3_PASS_strip.png)) ·
+  [Pinch Tongs MP4](docs/media/dexjoco/rand_full/demos/pinch_tongs_rand_full_policy_only_s0_ep01_seed1_PASS.mp4) ([strip](docs/media/dexjoco/rand_full/demos/pinch_tongs_rand_full_policy_only_s0_ep01_seed1_PASS_strip.png)) ·
+  [Water Plant MP4](docs/media/dexjoco/rand_full/demos/water_plant_rand_full_jepa_mpc_s0_ep00_seed0_PASS.mp4) ([strip](docs/media/dexjoco/rand_full/demos/water_plant_rand_full_jepa_mpc_s0_ep00_seed0_PASS_strip.png)) ·
+  [Microwave /B MPC MP4](docs/media/dexjoco/rand_full/demos/bimanual_microwave_cook_rand_full_jepa_mpc_s0_ep01_seed1_PASS.mp4) ([strip](docs/media/dexjoco/rand_full/demos/bimanual_microwave_cook_rand_full_jepa_mpc_s0_ep01_seed1_PASS_strip.png))
+
+</details>
 
 ### Latent MPC ablation
 
@@ -290,7 +338,22 @@ python adroit_pen/eval/evaluate.py --episodes 20 --save-videos
 python adroit_pen/eval/stress_test.py
 ```
 
-### 4. Real-Robot Deployment (AgileX PiPER)
+### 4. DexJoCo v1.1 Full 11-Task Benchmark (MuJoCo 3.4.0)
+
+Strictly compliant reproduction against `DexJoCo/DexJoCo-Datasets-v1.1` (`rand_full`, see [dexjoco/README.md](dexjoco/README.md) for full details and all 11 official reports):
+
+```bash
+cd dexjoco
+python -m models.test_v6
+python -m data.download_v11 --tasks water_plant pinch_tongs bimanual_unlock_ipad --regime rand_full
+python -m data.prepare_cache --task bimanual_unlock_ipad --regime rand_full
+python -m train.train_dexjoco --task bimanual_unlock_ipad --regime rand_full --model-tag v6.2 --batch-size 24 --stage1-steps 8000 --stage2-steps 1000
+python -m eval.sensitivity_probe --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt
+python -m eval.eval_dexjoco --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt --seeds 0,1,2 --episodes-per-seed 50 --mode both --consensus-m 4 --version-tag v6.2
+python -m eval.leaderboard_report --regime rand_full
+```
+
+### 5. Real-Robot Deployment (AgileX PiPER)
 
 Hardware inference uses the released checkpoint, the [bundled URDF](assets/piper_description.urdf), and [NumPy forward kinematics](models/piper_fk.py)—**zero Isaac Sim dependencies**. Refer to [deploy/README_DEPLOY_ZH.md](deploy/README_DEPLOY_ZH.md) for camera mounting, CAN setup, and calibration.
 
@@ -320,11 +383,11 @@ Open `http://localhost:8765/` on the robot workstation.
 
 | Component | Source Files |
 |:---|:---|
-| Models | [PiPER network](models/jepa_lewam.py) · [Transformer blocks](models/transformer_blocks.py) · [Adroit Relocate](adroit/models/jepa_adroit.py) · [Adroit Pen](adroit_pen/models/jepa_pen.py) |
-| Training | [Data loader](data/dataset.py) · [Losses & regularizers](models/losses.py) · [Offline training](train/train_jepa.py) · [Online RL / HG-DAgger](train/train_online_rl.py) · [Adroit Pen train](adroit_pen/train/train_stage1.py) |
-| Control & Deploy | [PiPER MPC](models/mpc_controller.py) · [Adroit MPC](adroit/models/mpc_controller.py) · [Adroit Pen MPC](adroit_pen/models/mpc_controller.py) · [Hardware inference](deploy/inference.py) · [Web console](deploy/web_control_server.py) |
-| Simulation | [PiPER Isaac env](env/isaac_tabletop_env.py) · [Privileged expert](env/isaac_expert.py) · [Adroit Relocate env](adroit/env/adroit_dualview_env.py) · [Adroit Pen env](adroit_pen/env/adroit_pen_dualview_env.py) |
-| Evaluation | [PiPER benchmark](eval/evaluate.py) · [Adroit Relocate eval](adroit/eval/evaluate.py) · [Adroit Pen eval](adroit_pen/eval/evaluate.py) · [Reports & media](docs/media/) |
+| Models | [PiPER network](models/jepa_lewam.py) · [Transformer blocks](models/transformer_blocks.py) · [Adroit Relocate](adroit/models/jepa_adroit.py) · [Adroit Pen](adroit_pen/models/jepa_pen.py) · [DexJoCo v6.2](dexjoco/models/jepa_v6.py) |
+| Training | [Data loader](data/dataset.py) · [Losses & regularizers](models/losses.py) · [Offline training](train/train_jepa.py) · [Online RL / HG-DAgger](train/train_online_rl.py) · [Adroit Pen train](adroit_pen/train/train_stage1.py) · [DexJoCo train](dexjoco/train/train_dexjoco.py) |
+| Control & Deploy | [PiPER MPC](models/mpc_controller.py) · [Adroit MPC](adroit/models/mpc_controller.py) · [Adroit Pen MPC](adroit_pen/models/mpc_controller.py) · [DexJoCo MPC](dexjoco/models/mpc_v6.py) · [Hardware inference](deploy/inference.py) · [Web console](deploy/web_control_server.py) |
+| Simulation | [PiPER Isaac env](env/isaac_tabletop_env.py) · [Privileged expert](env/isaac_expert.py) · [Adroit Relocate env](adroit/env/adroit_dualview_env.py) · [Adroit Pen env](adroit_pen/env/adroit_pen_dualview_env.py) · [DexJoCo wrapper](dexjoco/env/dexjoco_wrapper.py) |
+| Evaluation | [PiPER benchmark](eval/evaluate.py) · [Adroit Relocate eval](adroit/eval/evaluate.py) · [Adroit Pen eval](adroit_pen/eval/evaluate.py) · [DexJoCo 3×50 eval](dexjoco/eval/eval_dexjoco.py) · [Reports & media](docs/media/) |
 
 ## Citation
 
@@ -341,7 +404,7 @@ If you find this repository helpful in your research or engineering work, please
 
 ## Acknowledgements
 
-This codebase builds on [DINOv2](https://github.com/facebookresearch/dinov2), [NVIDIA Isaac Sim / Isaac Lab](https://developer.nvidia.com/isaac-sim), [MuJoCo](https://mujoco.org/), and the Farama Foundation [Gymnasium-Robotics](https://robotics.farama.org/) / [Minari](https://minari.farama.org/) D4RL benchmarks.
+This codebase builds on [DINOv2](https://github.com/facebookresearch/dinov2), [NVIDIA Isaac Sim / Isaac Lab](https://developer.nvidia.com/isaac-sim), [MuJoCo](https://mujoco.org/), [DexJoCo v1.1](https://github.com/DexJoCo/DexJoCo) (`arXiv:2605.16257`), and the Farama Foundation [Gymnasium-Robotics](https://robotics.farama.org/) / [Minari](https://minari.farama.org/) D4RL benchmarks.
 
 ## License
 

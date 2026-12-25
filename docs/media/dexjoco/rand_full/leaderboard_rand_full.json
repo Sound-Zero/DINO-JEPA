@@ -2,14 +2,39 @@
   "regime": "rand_full",
   "evaluated_tasks": [
     "water_plant",
-    "bimanual_unlock_ipad"
+    "hammer_nail",
+    "fold_glasses",
+    "pinch_tongs",
+    "pick_bucket",
+    "click_mouse",
+    "bimanual_photograph",
+    "bimanual_unlock_ipad",
+    "bimanual_assembly",
+    "bimanual_hanoi",
+    "bimanual_microwave_cook"
   ],
-  "num_evaluated": 2,
+  "num_evaluated": 11,
   "num_total": 11,
   "official_versions": [
-    "v6.1"
+    "v6.1",
+    "v6.2"
   ],
-  "version_progression": {},
+  "version_progression": {
+    "v6.1": {
+      "policy_mean": 51.666666666666664,
+      "policy_tasks": 2,
+      "mpc_mean": 74.0,
+      "mpc_tasks": 1,
+      "num_tasks": 2
+    },
+    "v6.2": {
+      "policy_mean": 41.3939393939394,
+      "policy_tasks": 11,
+      "mpc_mean": 39.75757575757576,
+      "mpc_tasks": 11,
+      "num_tasks": 11
+    }
+  },
   "rows": [
     {
       "task": "water_plant",
@@ -25,18 +50,18 @@
         "DECO": 80.0
       },
       "best_baseline": 80.0,
-      "policy_only_mean_sr": 73.33333333333333,
-      "policy_only_std_sr": 9.237604307034013,
-      "jepa_mpc_mean_sr": 74.0,
-      "jepa_mpc_std_sr": 10.392304845413264,
-      "delta_sr_mpc": 0.6666666666666714,
-      "delta_vs_best_baseline": -6.0
+      "policy_only_mean_sr": 79.33333333333333,
+      "policy_only_std_sr": 2.3094010767585034,
+      "jepa_mpc_mean_sr": 79.33333333333333,
+      "jepa_mpc_std_sr": 4.618802153517006,
+      "delta_sr_mpc": 0.0,
+      "delta_vs_best_baseline": -0.6666666666666714
     },
     {
       "task": "hammer_nail",
       "paper_name": "Hammer Nail",
       "bimanual": false,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 18.7,
         "DP-C": 19.3,
@@ -46,18 +71,18 @@
         "DECO": 66.0
       },
       "best_baseline": 66.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 44.0,
+      "policy_only_std_sr": 5.291502622129181,
+      "jepa_mpc_mean_sr": 44.666666666666664,
+      "jepa_mpc_std_sr": 1.1547005383792517,
+      "delta_sr_mpc": 0.6666666666666643,
+      "delta_vs_best_baseline": -21.333333333333336
     },
     {
       "task": "fold_glasses",
       "paper_name": "Fold Glasses",
       "bimanual": false,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 11.3,
         "DP-C": 15.3,
@@ -67,18 +92,18 @@
         "DECO": 52.0
       },
       "best_baseline": 52.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 35.333333333333336,
+      "policy_only_std_sr": 3.055050463303893,
+      "jepa_mpc_mean_sr": 34.0,
+      "jepa_mpc_std_sr": 2.0,
+      "delta_sr_mpc": -1.3333333333333357,
+      "delta_vs_best_baseline": -16.666666666666664
     },
     {
       "task": "pinch_tongs",
       "paper_name": "Pinch Tongs",
       "bimanual": false,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 18.7,
         "DP-C": 28.7,
@@ -88,18 +113,18 @@
         "DECO": 52.0
       },
       "best_baseline": 52.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 52.666666666666664,
+      "policy_only_std_sr": 8.082903768654761,
+      "jepa_mpc_mean_sr": 45.333333333333336,
+      "jepa_mpc_std_sr": 4.163331998932266,
+      "delta_sr_mpc": -7.333333333333329,
+      "delta_vs_best_baseline": 0.6666666666666643
     },
     {
       "task": "pick_bucket",
       "paper_name": "Pick Bucket",
       "bimanual": false,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 58.7,
         "DP-C": 68.0,
@@ -109,18 +134,18 @@
         "DECO": 88.0
       },
       "best_baseline": 88.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 64.0,
+      "policy_only_std_sr": 5.291502622129181,
+      "jepa_mpc_mean_sr": 63.333333333333336,
+      "jepa_mpc_std_sr": 11.718930554164631,
+      "delta_sr_mpc": -0.6666666666666643,
+      "delta_vs_best_baseline": -24.0
     },
     {
       "task": "click_mouse",
       "paper_name": "Click Mouse",
       "bimanual": false,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 25.3,
         "DP-C": 34.7,
@@ -130,18 +155,18 @@
         "DECO": 82.0
       },
       "best_baseline": 82.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 68.0,
+      "policy_only_std_sr": 7.211102550927978,
+      "jepa_mpc_mean_sr": 61.333333333333336,
+      "jepa_mpc_std_sr": 1.1547005383792517,
+      "delta_sr_mpc": -6.666666666666664,
+      "delta_vs_best_baseline": -14.0
     },
     {
       "task": "bimanual_photograph",
       "paper_name": "Photograph /B",
       "bimanual": true,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 7.3,
         "DP-C": 8.7,
@@ -152,12 +177,12 @@
         "Coordi-pi": 28.7
       },
       "best_baseline": 66.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 28.666666666666668,
+      "policy_only_std_sr": 5.033222956847166,
+      "jepa_mpc_mean_sr": 23.333333333333332,
+      "jepa_mpc_std_sr": 4.163331998932266,
+      "delta_sr_mpc": -5.333333333333336,
+      "delta_vs_best_baseline": -37.33333333333333
     },
     {
       "task": "bimanual_unlock_ipad",
@@ -174,18 +199,18 @@
         "Coordi-pi": 28.0
       },
       "best_baseline": 40.0,
-      "policy_only_mean_sr": 30.0,
-      "policy_only_std_sr": 8.717797887081348,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": -10.0
+      "policy_only_mean_sr": 50.0,
+      "policy_only_std_sr": 3.4641016151377544,
+      "jepa_mpc_mean_sr": 46.666666666666664,
+      "jepa_mpc_std_sr": 4.163331998932266,
+      "delta_sr_mpc": -3.3333333333333357,
+      "delta_vs_best_baseline": 10.0
     },
     {
       "task": "bimanual_assembly",
       "paper_name": "Assembly /B",
       "bimanual": true,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 0.0,
         "DP-C": 0.0,
@@ -196,18 +221,18 @@
         "Coordi-pi": 2.0
       },
       "best_baseline": 16.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 0.0,
+      "policy_only_std_sr": 0.0,
+      "jepa_mpc_mean_sr": 0.0,
+      "jepa_mpc_std_sr": 0.0,
+      "delta_sr_mpc": 0.0,
+      "delta_vs_best_baseline": -16.0
     },
     {
       "task": "bimanual_hanoi",
       "paper_name": "Hanoi /B",
       "bimanual": true,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 0.7,
         "DP-C": 9.3,
@@ -218,18 +243,18 @@
         "Coordi-pi": 36.0
       },
       "best_baseline": 36.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 2.6666666666666665,
+      "policy_only_std_sr": 1.1547005383792515,
+      "jepa_mpc_mean_sr": 2.0,
+      "jepa_mpc_std_sr": 2.0,
+      "delta_sr_mpc": -0.6666666666666665,
+      "delta_vs_best_baseline": -33.333333333333336
     },
     {
       "task": "bimanual_microwave_cook",
       "paper_name": "Microwave /B",
       "bimanual": true,
-      "evaluated": false,
+      "evaluated": true,
       "baselines": {
         "DP-T": 21.3,
         "DP-C": 62.7,
@@ -240,64 +265,64 @@
         "Coordi-pi": 66.7
       },
       "best_baseline": 72.0,
-      "policy_only_mean_sr": null,
-      "policy_only_std_sr": null,
-      "jepa_mpc_mean_sr": null,
-      "jepa_mpc_std_sr": null,
-      "delta_sr_mpc": null,
-      "delta_vs_best_baseline": null
+      "policy_only_mean_sr": 30.666666666666668,
+      "policy_only_std_sr": 6.429100507328636,
+      "jepa_mpc_mean_sr": 37.333333333333336,
+      "jepa_mpc_std_sr": 2.309401076758503,
+      "delta_sr_mpc": 6.666666666666668,
+      "delta_vs_best_baseline": -34.666666666666664
     }
   ],
   "aggregates": {
-    "Evaluated Subset (2 tasks)": {
-      "DP-T": 29.0,
-      "DP-C": 33.0,
-      "ACT": 26.700000000000003,
-      "Pi0.5": 37.65,
-      "GR00T-N1.5": 33.0,
-      "DECO": 60.0,
-      "Coordi-pi": 28.0,
-      "Policy": 51.666666666666664,
-      "JEPA-MPC": 74.0,
-      "BestOurs": 52.0,
+    "Evaluated Subset (11 tasks)": {
+      "DP-T": 20.0,
+      "DP-C": 28.427272727272726,
+      "ACT": 22.672727272727272,
+      "Pi0.5": 34.11818181818182,
+      "GR00T-N1.5": 30.545454545454547,
+      "DECO": 58.0,
+      "Coordi-pi": 32.28,
+      "Policy": 41.3939393939394,
+      "JEPA-MPC": 39.75757575757576,
+      "BestOurs": 42.06060606060606,
       "_counts": {
-        "DP-T": 2,
-        "DP-C": 2,
-        "ACT": 2,
-        "Pi0.5": 2,
-        "GR00T-N1.5": 2,
-        "DECO": 2,
-        "Coordi-pi": 1,
-        "Policy": 2,
-        "JEPA-MPC": 1,
-        "BestOurs": 2
+        "DP-T": 11,
+        "DP-C": 11,
+        "ACT": 11,
+        "Pi0.5": 11,
+        "GR00T-N1.5": 11,
+        "DECO": 11,
+        "Coordi-pi": 5,
+        "Policy": 11,
+        "JEPA-MPC": 11,
+        "BestOurs": 11
       },
-      "_total_tasks": 2
+      "_total_tasks": 11
     },
-    "Canary Subset (2/3)": {
-      "DP-T": 29.0,
-      "DP-C": 33.0,
-      "ACT": 26.700000000000003,
-      "Pi0.5": 37.65,
-      "GR00T-N1.5": 33.0,
-      "DECO": 60.0,
+    "Canary Subset (3/3)": {
+      "DP-T": 25.566666666666666,
+      "DP-C": 31.566666666666666,
+      "ACT": 25.566666666666666,
+      "Pi0.5": 31.333333333333332,
+      "GR00T-N1.5": 23.766666666666666,
+      "DECO": 57.333333333333336,
       "Coordi-pi": 28.0,
-      "Policy": 51.666666666666664,
-      "JEPA-MPC": 74.0,
-      "BestOurs": 52.0,
+      "Policy": 60.66666666666666,
+      "JEPA-MPC": 57.111111111111114,
+      "BestOurs": 60.66666666666666,
       "_counts": {
-        "DP-T": 2,
-        "DP-C": 2,
-        "ACT": 2,
-        "Pi0.5": 2,
-        "GR00T-N1.5": 2,
-        "DECO": 2,
+        "DP-T": 3,
+        "DP-C": 3,
+        "ACT": 3,
+        "Pi0.5": 3,
+        "GR00T-N1.5": 3,
+        "DECO": 3,
         "Coordi-pi": 1,
-        "Policy": 2,
-        "JEPA-MPC": 1,
-        "BestOurs": 2
+        "Policy": 3,
+        "JEPA-MPC": 3,
+        "BestOurs": 3
       },
-      "_total_tasks": 2
+      "_total_tasks": 3
     },
     "Single-Arm Mean (6 tasks)": {
       "DP-T": 31.450000000000003,
@@ -307,9 +332,9 @@
       "GR00T-N1.5": 45.666666666666664,
       "DECO": 70.0,
       "Coordi-pi": null,
-      "Policy": 73.33333333333333,
-      "JEPA-MPC": 74.0,
-      "BestOurs": 74.0,
+      "Policy": 57.22222222222222,
+      "JEPA-MPC": 54.666666666666664,
+      "BestOurs": 57.333333333333336,
       "_counts": {
         "DP-T": 6,
         "DP-C": 6,
@@ -318,9 +343,9 @@
         "GR00T-N1.5": 6,
         "DECO": 6,
         "Coordi-pi": 0,
-        "Policy": 1,
-        "JEPA-MPC": 1,
-        "BestOurs": 1
+        "Policy": 6,
+        "JEPA-MPC": 6,
+        "BestOurs": 6
       },
       "_total_tasks": 6
     },
@@ -332,9 +357,9 @@
       "GR00T-N1.5": 12.4,
       "DECO": 43.6,
       "Coordi-pi": 32.28,
-      "Policy": 30.0,
-      "JEPA-MPC": null,
-      "BestOurs": 30.0,
+      "Policy": 22.400000000000002,
+      "JEPA-MPC": 21.866666666666667,
+      "BestOurs": 23.733333333333338,
       "_counts": {
         "DP-T": 5,
         "DP-C": 5,
@@ -343,9 +368,9 @@
         "GR00T-N1.5": 5,
         "DECO": 5,
         "Coordi-pi": 5,
-        "Policy": 1,
-        "JEPA-MPC": 0,
-        "BestOurs": 1
+        "Policy": 5,
+        "JEPA-MPC": 5,
+        "BestOurs": 5
       },
       "_total_tasks": 5
     },
@@ -357,9 +382,9 @@
       "GR00T-N1.5": 30.545454545454547,
       "DECO": 58.0,
       "Coordi-pi": 32.28,
-      "Policy": 51.666666666666664,
-      "JEPA-MPC": 74.0,
-      "BestOurs": 52.0,
+      "Policy": 41.3939393939394,
+      "JEPA-MPC": 39.75757575757576,
+      "BestOurs": 42.06060606060606,
       "_counts": {
         "DP-T": 11,
         "DP-C": 11,
@@ -368,9 +393,9 @@
         "GR00T-N1.5": 11,
         "DECO": 11,
         "Coordi-pi": 5,
-        "Policy": 2,
-        "JEPA-MPC": 1,
-        "BestOurs": 2
+        "Policy": 11,
+        "JEPA-MPC": 11,
+        "BestOurs": 11
       },
       "_total_tasks": 11
     }

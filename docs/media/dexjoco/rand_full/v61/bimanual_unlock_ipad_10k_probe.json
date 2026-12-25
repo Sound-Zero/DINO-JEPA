@@ -4,7 +4,7 @@
   "bimanual": true,
   "regime": "rand_full",
   "version_tag": "v6.1",
-  "checkpoint": "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\checkpoints\\rand_full\\bimanual_unlock_ipad_v61\\stage2_best.pt",
+  "checkpoint": "outputs/checkpoints/rand_full/bimanual_unlock_ipad_v61/stage2_best.pt",
   "checkpoint_step": 500,
   "split": "val",
   "ode_steps": 8,

@@ -12,6 +12,7 @@
   <a href="https://developer.nvidia.com/isaac-sim"><img src="https://img.shields.io/badge/Isaac%20Sim-4.5-76b900.svg" alt="Isaac Sim 4.5"></a>
   <a href="adroit/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%2030--DoF-0077b6.svg" alt="MuJoCo Adroit 30-DoF"></a>
   <a href="adroit_pen/README.md"><img src="https://img.shields.io/badge/MuJoCo-Adroit%20Pen%2024--DoF-6f42c1.svg" alt="MuJoCo Adroit Pen 24-DoF"></a>
+  <a href="dexjoco/README.md"><img src="https://img.shields.io/badge/MuJoCo-DexJoCo%20v1.1%20(11%2F11)-15803d.svg" alt="MuJoCo DexJoCo v1.1 (11/11)"></a>
 </p>
 
 <p align="center">
@@ -32,16 +33,17 @@
 
 ## 项目简介
 
-**DINO-JEPA** 是一个约有 4500 万参数的机器人操作模型。流匹配策略根据两路 RGB 图像和机器人当前位姿生成候选动作序列，联合嵌入预测架构（JEPA）在潜空间中预测执行结果。模型预测控制器（MPC）根据任务进度和失败风险选择动作。
+**DINO-JEPA** 是一个轻量级机器人操作模型（PiPER / Adroit 约 `45M` 参数；DexJoCo v1.1 `v6.2` 约 `73.8–75.7M` 参数）。流匹配策略根据多视角 RGB 图像与机器人当前静态位姿生成动作序列，联合嵌入预测架构（JEPA）在潜空间中预测未来演化，模型预测控制器（MPC）依据纯视觉进度与失败风险对候选轨迹进行规划筛选。
 
 ![灵巧手转笔、搬球和 PiPER 支架翻面的仿真关键帧](docs/media/manipulation_tasks.png)
 
-**图 1　三项操作任务的成功示例。** 各行从左向右展示同一回合的不同时间点。上排为蓝帽笔逐步转向绿色目标，中排每个时间点展示搬球的两个同步视角，下排为 PiPER 抓取支架后在空中翻面。
+**图 1　三项代表性操作任务的成功示例。** 各行从左向右展示同一回合的不同时间点。上排为蓝帽笔逐步转向绿色目标，中排每个时间点展示搬球的两个同步视角，下排为 PiPER 抓取支架后在空中翻面。
 
-[手内转笔视频](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [灵巧手搬球](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4) · [支架翻面](docs/media/full_dr_mpc_flip_ep2_PASS.mp4) · [直接搬运](docs/media/full_dr_mpc_direct_ep1_PASS.mp4)
+[DexJoCo 解锁 iPad /B (#1)](docs/media/dexjoco/rand_full/demos/bimanual_unlock_ipad_rand_full_policy_only_s0_ep03_seed3_PASS.mp4) · [DexJoCo 夹取夹子 (#1)](docs/media/dexjoco/rand_full/demos/pinch_tongs_rand_full_policy_only_s0_ep01_seed1_PASS.mp4) · [手内转笔视频](docs/media/adroit_pen/jepa_mpc_dr_ep0_s50000_PASS.mp4) · [灵巧手搬球](docs/media/adroit/jepa_mpc_dr_ep1_s50017_PASS.mp4) · [支架翻面](docs/media/full_dr_mpc_flip_ep2_PASS.mp4)
 
-| 随机化仿真任务 | 纯策略 | 潜空间 MPC | 开启规划后的变化 |
+| 随机化仿真任务 | 纯策略 | 潜空间 MPC | 核心结果 |
 |:---|---:|---:|:---|
+| [DexJoCo v1.1 `rand_full`（11/11 全榜 3×50）](docs/media/dexjoco/LEADERBOARD.md) | **41.4%** | **39.8%** | **全榜 #2**（单臂 `57.2%`、双臂 `22.4%`），超越 3B π₀.₅（`34.1%`）与 GR00T-N1.5（`30.5%`）；`Unlock iPad /B`（`50.0%`）与 `Pinch Tongs`（`52.7%`）单项 **#1**；MPC 在 `Microwave /B` 净增 `+6.7%`。 |
 | [Adroit Pen 转笔](docs/media/adroit_pen/stress_test_report.json) | 40/50 | **40/50（80%）** | 仅纯策略成功 2 次，仅 MPC 成功 2 次。两者均未掉笔。 |
 | [Adroit Relocate 搬球](docs/media/adroit/stress_test_report.json) | — | **49/50（98%）** | 这组 50 个种子仅评测了 MPC。 |
 | [PiPER 支架摆放](docs/media/robustness_report_v5.json) | 10/20 | **16/20（80%）** | 翻面多成功 4 次，直接搬运多成功 2 次。 |
@@ -56,26 +58,72 @@
 
 两路图像共享 DINOv2-S/14 编码器，冻结第 0–7 个模块，微调第 8–11 个模块。每个视角合并图像块后保留 49 个空间 token。空间 softmax 为 PiPER 和搬球任务每个视角各增加 1 个关键点 token，为转笔任务每个视角各增加 2 个。
 
-策略读取最近三帧视觉信息和当前静态位姿。PiPER 的六层 Transformer 预测器使用块因果注意力，读取三帧共 306 个 token。[PiPER 预测器](models/jepa_lewam.py)与[搬球预测器](adroit/models/jepa_adroit.py)还使用关节速度。[转笔模型](adroit_pen/models/jepa_pen.py)全程不输入关节速度，并用更短的时间跨度预测手指与笔的运动。
+策略读取多帧视觉历史和当前静态位姿。PiPER 的六层 Transformer 预测器使用块因果注意力，读取三帧共 306 个 token。[PiPER 预测器](models/jepa_lewam.py)与[搬球预测器](adroit/models/jepa_adroit.py)还使用关节速度；[转笔模型](adroit_pen/models/jepa_pen.py)与 [DexJoCo v6.2 模型](dexjoco/models/jepa_v6.py)全程不输入关节速度（`VelSens == 0.000000`）。在 DexJoCo v1.1 上，`v6.2` 引入了非对称腕部高分辨率通路（`blk3+blk7+blk11`、零 BN 的 `28×28` `WristFineStem` 与 `16×16` 腕部细粒度 KV）、三尺度因果四象限腕部记忆、DECO 风格本体 AdaLN 解耦 + 3 层 `MMDiT-Lite`、纯视觉无条件丢弃（True Visual-CFG）、防空手骗分的双分支 `V_vis = softmin_8(V_wrist, V_joint)`，以及零延迟 `M=4` $SE(3)$ 截断共识与单流 CUDA-Graph JEPA-MPC。
 
-| 配置 | PiPER | Adroit 搬球 | Adroit 转笔 |
-|:---|:---|:---|:---|
-| 仿真引擎 | Isaac Sim 4.5，240 Hz PhysX | MuJoCo 4.2 | MuJoCo 4.2 |
-| 相机视角 | 顶视、腕视 | 全局、侧视 | 掌心俯视、斜侧视 |
-| 本体输入 | 16 维位姿、6 维速度 | 33 维位姿、30 维速度 | 24 维关节角 |
-| 每帧 token | 100 个视觉、2 个本体 | 100 个视觉、2 个本体 | 102 个视觉、1 个本体 |
-| 策略上下文 | 301 个 token | 301 个 token | 307 个 token |
-| 训练预测跨度 | 1、16 步 | 1、16 步 | 1、2、4、8 步 |
-| 动作序列 | 16 步，每步 7 维 | 16 步，每步 30 维 | 12 步，每步 24 维 |
-| 重规划间隔 | 8 步 | 8 步 | 4 步 |
-| 评测权重 | Stage 2 | Stage 1，第 3,000 步 | Stage 1，第 4,000 步 |
-| 参数量 | 44.95 M | 45.17 M | 45.91 M |
+| 配置 | PiPER | Adroit 搬球 | Adroit 转笔 | DexJoCo v1.1（`v6.2`） |
+|:---|:---|:---|:---|:---|
+| 仿真引擎 | Isaac Sim 4.5，240 Hz PhysX | MuJoCo 4.2 | MuJoCo 4.2 | MuJoCo 3.4.0（官方原版未修改） |
+| 相机视角 | 顶视、腕视（`V=2`） | 全局、侧视（`V=2`） | 掌心俯视、斜侧视（`V=2`） | 单臂 `ego+wrist`（`V=2`）；双臂 `ego+wrist_L/R`（`V=3`） |
+| 本体输入 | 16 维位姿、6 维速度 | 33 维位姿、30 维速度 | 24 维关节角 | 仅静态 `agent_pos`（`23→25D` / `46→50D`，零速度） |
+| 视觉上下文 | 3 帧 | 3 帧 | 3 帧 | 4 帧几何跨度 `(-64,-24,-6,0)` + 3 尺度腕部 EMA 记忆 |
+| 训练预测跨度 | 1、16 步 | 1、16 步 | 1、2、4、8 步 | 2、8、16、32 步（`50 Hz`） |
+| 动作序列 | 16 步，每步 7 维 | 16 步，每步 30 维 | 12 步，每步 24 维 | 32 步，`25D` / `50D` 相对位姿 + 手指 |
+| 重规划间隔 | 8 步 | 8 步 | 4 步 | 4 步（精细任务 `stride=2`） |
+| 评测权重 | Stage 2 | Stage 1，第 3,000 步 | Stage 1，第 4,000 步 | Stage 1（`6k`/`8k`）+ Stage 2（`1k`）反事实校准 |
+| 参数量 | 44.95 M | 45.17 M | 45.91 M | 73.83 M（单臂）/ 75.74 M（双臂） |
 
 [训练目标](models/losses.py)包括未来表征预测、流匹配、辅助监督和表征正则化。目标编码器通过指数移动平均更新。推理时，视觉评估头和全状态评估头共同为 20 组候选动作打分。只有其他方案通过收益和风险检查，控制器才替换默认动作。[PiPER 控制器](models/mpc_controller.py)连续预测两个 16 步区间，并检查涂层朝向。[转笔控制器](adroit_pen/models/mpc_controller.py)分别评估候选动作执行到第 2、4、8 步时的预测状态。
 
 ## 实验结果
 
-以下所有对比均为严格同条件下的受控实验：每组纯策略与 MPC 均使用完全相同的模型权重、观测输入、仿真环境与随机种子。因相机视角、示范轨迹数量、训练期辅助监督与成功判据各不相同，本仓库不列出非同条件的跨论文基线对比。
+以下所有对比均严格遵循**同一条件下的客观对照**原则：
+- **DexJoCo v1.1（`rand_full`，`arXiv:2605.16257`）**：严格使用未修改的官方原版 MuJoCo `3.4.0` 环境、官方 100 条示范数据集、同口径官方视角（单臂 `V=2` / 双臂 `V=3`）、无特权纯静态本体输入（11/11 任务因果探针验证 `VelSens == 0.000000`）以及全 11 任务 `3 种子 × 50 局 = 150 局/任务` 官方盲测协议，因此在严格同口径下与论文表 2 主流基线直接对比。
+- **PiPER、Adroit 搬球与转笔**：仅报告相同模型权重、观测输入、仿真环境与随机种子下的纯策略 vs MPC 配对消融；因相机配置、示范数量与成功判据不同，不列出非同条件的跨论文基线对比。
+
+### DexJoCo v1.1 · 11 任务全随机灵巧手官方榜单（`rand_full`）
+
+DINO-JEPA `v6.2`（单臂 `73.83 M`、双臂 `75.74 M`）在 DexJoCo v1.1 `rand_full` 全套 6 个单臂与 5 个双臂任务上完成了 **3,300 局配对官方盲测**。所有 checkpoint 择优与 CFG 校准均严格在隔离开发种子（`9000..9009`）上完成，绝不接触官方评测种子。
+
+![DexJoCo v1.1 rand_full 11 任务官方 3×50 榜单对比图](docs/media/dexjoco/rand_full/leaderboard_rand_full.png)
+
+**图 2b　DexJoCo v1.1（`rand_full`）全 11 任务官方 3×50 榜单对比。** 在严格 11/11 全集均分上，DINO-JEPA `v6.2` 位列 **总榜 #2**（纯策略 `41.4%` / JEPA-MPC `39.8%`），仅次于 DECO（`58.0%`），以约 1/40 参数量超越 3B `π₀.₅`（`34.1%`，`+7.3%`）、3B `GR00T-N1.5`（`30.5%`，`+10.9%`）、`DP-C`（`28.4%`）、`ACT`（`22.7%`）与 `DP-T`（`20.0%`）。
+
+**表 1b　DexJoCo v1.1（`rand_full`）全 11 任务官方 3×50 成功率（`均值 ± 样本标准差 %`，每任务 150 局盲测）**
+
+| 任务 | 臂型 | DP-T | DP-C | ACT | π₀.₅ (3B) | GR00T (3B) | DECO | Coordi-π (3B) | **v6.2 纯策略** | **v6.2 MPC** | ΔSR (MPC) |
+|:---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Water Plant](docs/media/dexjoco/rand_full/water_plant_v62_official_3x50.json) | 单臂 | 56.0 | 54.0 | 52.7 | 75.3 | 66.0 | **80.0** | — | 79.3 ± 2.3 | 79.3 ± 4.6 | +0.0 |
+| [Hammer Nail](docs/media/dexjoco/rand_full/hammer_nail_v62_official_3x50.json) | 单臂 | 18.7 | 19.3 | 22.7 | 17.3 | 38.7 | **66.0** | — | 44.0 ± 5.3 | 44.7 ± 1.2 | +0.7 |
+| [Fold Glasses](docs/media/dexjoco/rand_full/fold_glasses_v62_official_3x50.json) | 单臂 | 11.3 | 15.3 | 7.3 | 39.3 | 20.7 | **52.0** | — | 35.3 ± 3.1 | 34.0 ± 2.0 | -1.3 |
+| [Pinch Tongs](docs/media/dexjoco/rand_full/pinch_tongs_v62_official_3x50.json) | 单臂 | 18.7 | 28.7 | 23.3 | 18.7 | 5.3 | 52.0 | — | **52.7 ± 8.1** | 45.3 ± 4.2 | -7.3 |
+| [Pick Bucket](docs/media/dexjoco/rand_full/pick_bucket_v62_official_3x50.json) | 单臂 | 58.7 | 68.0 | 36.0 | 78.7 | 69.3 | **88.0** | — | 64.0 ± 5.3 | 63.3 ± 11.7 | -0.7 |
+| [Click Mouse](docs/media/dexjoco/rand_full/click_mouse_v62_official_3x50.json) | 单臂 | 25.3 | 34.7 | 48.7 | 54.7 | 74.0 | **82.0** | — | 68.0 ± 7.2 | 61.3 ± 1.2 | -6.7 |
+| [Photograph /B](docs/media/dexjoco/rand_full/bimanual_photograph_v62_official_3x50.json) | 双臂 | 7.3 | 8.7 | 3.3 | 21.3 | 18.7 | **66.0** | 28.7 | 28.7 ± 5.0 | 23.3 ± 4.2 | -5.3 |
+| [Unlock iPad /B](docs/media/dexjoco/rand_full/bimanual_unlock_ipad_v62_official_3x50.json) | 双臂 | 2.0 | 12.0 | 0.7 | 0.0 | 0.0 | 40.0 | 28.0 | **50.0 ± 3.5** | 46.7 ± 4.2 | -3.3 |
+| [Assembly /B](docs/media/dexjoco/rand_full/bimanual_assembly_v62_official_3x50.json) | 双臂 | 0.0 | 0.0 | 0.0 | 0.0 | 1.3 | **16.0** | 2.0 | 0.0 ± 0.0 | 0.0 ± 0.0 | +0.0 |
+| [Hanoi /B](docs/media/dexjoco/rand_full/bimanual_hanoi_v62_official_3x50.json) | 双臂 | 0.7 | 9.3 | 4.7 | 15.3 | 0.0 | 24.0 | **36.0** | 2.7 ± 1.2 | 2.0 ± 2.0 | -0.7 |
+| [Microwave /B](docs/media/dexjoco/rand_full/bimanual_microwave_cook_v62_official_3x50.json) | 双臂 | 21.3 | 62.7 | 50.0 | 54.7 | 42.0 | **72.0** | 66.7 | 30.7 ± 6.4 | 37.3 ± 2.3 | **+6.7** |
+| **单臂全集均分（6/6）** | — | 31.5 | 36.7 | 31.8 | 47.3 | 45.7 | **70.0** | — | 57.2 | 54.7 | -2.6 |
+| **双臂全集均分（5/5）** | — | 6.3 | 18.5 | 11.7 | 18.3 | 12.4 | **43.6** | 32.3 | 22.4 | 21.9 | -0.5 |
+| **全榜总均分（11/11）** | — | 20.0 | 28.4 | 22.7 | 34.1 | 30.5 | **58.0** | *32.3 (5/11)* | **41.4** | **39.8** | -1.6 |
+
+- **优势表现**：在 `Unlock iPad /B`（`50.0%`，超 DECO `+10.0%`，而 3B π₀.₅ 与 GR00T 均为 `0.0%`）与 `Pinch Tongs`（`52.7%`）两项精细视觉操控任务上取得 **全榜 #1**；`Water Plant` 达 `79.3%`；在多阶段双臂长时程任务 `Microwave /B` 上，JEPA-MPC 实现 **`+6.7%` 净救场**（`30.7% → 37.3%`，净救回 `24 vs 14` 局，并将跨种子标准差从 `6.4%` 降至 `2.3%`）。
+- **客观短板与根因**：在强依赖全局状态跟踪的长时程双臂任务（`Hanoi /B` `2.7%`、`Assembly /B` `0.0%`、`Microwave /B` `30.7%→37.3%`）上，`EgoSens` 处于全榜最低区间（`0.058–0.076`），表明 `v6.2` 将高分辨率通道倾斜给腕部并施加 `ego_dropout=0.25` 导致全局场景推理不足；在精细接触任务中，单候选（`M=1`）MPC 接管相比 `M=4` 策略共识锚点方差偏高（全 11 任务累计救回 `185` 局、回退 `212` 局，总均 `-1.6%`）。
+
+[DexJoCo 独立模块说明](dexjoco/README.md) · [11/11 完整榜单报告](docs/media/dexjoco/LEADERBOARD.md) · [汇总 JSON](docs/media/dexjoco/rand_full/leaderboard_rand_full.json)
+
+<details>
+<summary>展开查看：DexJoCo 11/11 合规探针审计（VelSens == 0.000000）、v6.1 → v6.2 演进与官方成功录屏</summary>
+
+- **非特权因果敏感度探针（`11 / 11 PASS`）**：全部 11 个任务均通过严格速度隔离检验（`VelSens max_abs == 0.000000`），视觉/本体敏感度比（`Vis/Prop`）介于 `0.66×`（`Microwave /B`）至 `1.30×`（`Hammer Nail`），完整逐任务表见 [dexjoco/README.md](dexjoco/README.md#causal-sensitivity-probe--diagnostics-audit-11--11-pass)。
+- **架构演进（`v6.1 → v6.2`，官方 3×50）**：`Water Plant` `73.3% → 79.3%`（`+6.0%`），`Unlock iPad /B` `30.0% → 50.0%`（`+20.0%`）。
+- **官方 `rand_full` 成功演示录屏与分镜**：
+  [Unlock iPad /B 视频](docs/media/dexjoco/rand_full/demos/bimanual_unlock_ipad_rand_full_policy_only_s0_ep03_seed3_PASS.mp4)（[分镜](docs/media/dexjoco/rand_full/demos/bimanual_unlock_ipad_rand_full_policy_only_s0_ep03_seed3_PASS_strip.png)） ·
+  [Pinch Tongs 视频](docs/media/dexjoco/rand_full/demos/pinch_tongs_rand_full_policy_only_s0_ep01_seed1_PASS.mp4)（[分镜](docs/media/dexjoco/rand_full/demos/pinch_tongs_rand_full_policy_only_s0_ep01_seed1_PASS_strip.png)） ·
+  [Water Plant 视频](docs/media/dexjoco/rand_full/demos/water_plant_rand_full_jepa_mpc_s0_ep00_seed0_PASS.mp4)（[分镜](docs/media/dexjoco/rand_full/demos/water_plant_rand_full_jepa_mpc_s0_ep00_seed0_PASS_strip.png)） ·
+  [Microwave /B MPC 视频](docs/media/dexjoco/rand_full/demos/bimanual_microwave_cook_rand_full_jepa_mpc_s0_ep01_seed1_PASS.mp4)（[分镜](docs/media/dexjoco/rand_full/demos/bimanual_microwave_cook_rand_full_jepa_mpc_s0_ep01_seed1_PASS_strip.png)）
+
+</details>
 
 ### 潜空间 MPC 消融实验
 
@@ -290,7 +338,22 @@ python adroit_pen/eval/evaluate.py --episodes 20 --save-videos
 python adroit_pen/eval/stress_test.py
 ```
 
-### 4. PiPER 真机部署（AgileX PiPER + 双目 D435）
+### 4. DexJoCo v1.1 11 任务官方基准（MuJoCo 3.4.0）
+
+基于官方原版 DexJoCo v1.1 环境与 `DexJoCo/DexJoCo-Datasets-v1.1`（`rand_full`）严格合规复现（详见 [dexjoco/README.md](dexjoco/README.md)）：
+
+```bash
+cd dexjoco
+python -m models.test_v6
+python -m data.download_v11 --tasks water_plant pinch_tongs bimanual_unlock_ipad --regime rand_full
+python -m data.prepare_cache --task bimanual_unlock_ipad --regime rand_full
+python -m train.train_dexjoco --task bimanual_unlock_ipad --regime rand_full --model-tag v6.2 --batch-size 24 --stage1-steps 8000 --stage2-steps 1000
+python -m eval.sensitivity_probe --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt
+python -m eval.eval_dexjoco --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt --seeds 0,1,2 --episodes-per-seed 50 --mode both --consensus-m 4 --version-tag v6.2
+python -m eval.leaderboard_report --regime rand_full
+```
+
+### 5. PiPER 真机部署（AgileX PiPER + 双目 D435）
 
 真机推理只需发布权重、仓库自带的 [URDF](assets/piper_description.urdf) 和 [NumPy 正运动学](models/piper_fk.py)，**完全不依赖 Isaac Sim**。相机安装位置、CAN 配置与标定细节详见 [deploy/README_DEPLOY_ZH.md](deploy/README_DEPLOY_ZH.md)。
 
@@ -320,11 +383,11 @@ python deploy/web_control_server.py --port 8765 --can can0 --top-serial "$TOP_SE
 
 | 模块 | 对应源码 |
 |:---|:---|
-| 模型结构 | [PiPER 网络](models/jepa_lewam.py) · [Transformer 基础模块](models/transformer_blocks.py) · [Adroit 搬球网络](adroit/models/jepa_adroit.py) · [Adroit 转笔网络](adroit_pen/models/jepa_pen.py) |
-| 训练管线 | [数据加载](data/dataset.py) · [损失与正则](models/losses.py) · [离线训练](train/train_jepa.py) · [在线 RL / HG-DAgger](train/train_online_rl.py) · [Adroit 转笔训练](adroit_pen/train/train_stage1.py) |
-| 控制与部署 | [PiPER MPC](models/mpc_controller.py) · [Adroit 搬球 MPC](adroit/models/mpc_controller.py) · [Adroit 转笔 MPC](adroit_pen/models/mpc_controller.py) · [真机推理引擎](deploy/inference.py) · [Web 控制台](deploy/web_control_server.py) |
-| 仿真环境 | [PiPER Isaac 环境](env/isaac_tabletop_env.py) · [特权专家轨迹](env/isaac_expert.py) · [Adroit 搬球环境](adroit/env/adroit_dualview_env.py) · [Adroit 转笔环境](adroit_pen/env/adroit_pen_dualview_env.py) |
-| 评测脚本 | [PiPER 基准](eval/evaluate.py) · [Adroit 搬球基准](adroit/eval/evaluate.py) · [Adroit 转笔基准](adroit_pen/eval/evaluate.py) · [报告与录屏](docs/media/) |
+| 模型结构 | [PiPER 网络](models/jepa_lewam.py) · [Transformer 基础模块](models/transformer_blocks.py) · [Adroit 搬球网络](adroit/models/jepa_adroit.py) · [Adroit 转笔网络](adroit_pen/models/jepa_pen.py) · [DexJoCo v6.2 网络](dexjoco/models/jepa_v6.py) |
+| 训练管线 | [数据加载](data/dataset.py) · [损失与正则](models/losses.py) · [离线训练](train/train_jepa.py) · [在线 RL / HG-DAgger](train/train_online_rl.py) · [Adroit 转笔训练](adroit_pen/train/train_stage1.py) · [DexJoCo 训练](dexjoco/train/train_dexjoco.py) |
+| 控制与部署 | [PiPER MPC](models/mpc_controller.py) · [Adroit 搬球 MPC](adroit/models/mpc_controller.py) · [Adroit 转笔 MPC](adroit_pen/models/mpc_controller.py) · [DexJoCo MPC](dexjoco/models/mpc_v6.py) · [真机推理引擎](deploy/inference.py) · [Web 控制台](deploy/web_control_server.py) |
+| 仿真环境 | [PiPER Isaac 环境](env/isaac_tabletop_env.py) · [特权专家轨迹](env/isaac_expert.py) · [Adroit 搬球环境](adroit/env/adroit_dualview_env.py) · [Adroit 转笔环境](adroit_pen/env/adroit_pen_dualview_env.py) · [DexJoCo 合规封装](dexjoco/env/dexjoco_wrapper.py) |
+| 评测脚本 | [PiPER 基准](eval/evaluate.py) · [Adroit 搬球基准](adroit/eval/evaluate.py) · [Adroit 转笔基准](adroit_pen/eval/evaluate.py) · [DexJoCo 3×50 评测](dexjoco/eval/eval_dexjoco.py) · [报告与录屏](docs/media/) |
 
 ## 引用（Citation）
 
@@ -341,7 +404,7 @@ python deploy/web_control_server.py --port 8765 --can can0 --top-serial "$TOP_SE
 
 ## 致谢
 
-本项目基于 [DINOv2](https://github.com/facebookresearch/dinov2)、[NVIDIA Isaac Sim / Isaac Lab](https://developer.nvidia.com/isaac-sim)、[MuJoCo](https://mujoco.org/) 以及 Farama Foundation 的 [Gymnasium-Robotics](https://robotics.farama.org/) / [Minari](https://minari.farama.org/) D4RL 基准构建。
+本项目基于 [DINOv2](https://github.com/facebookresearch/dinov2)、[NVIDIA Isaac Sim / Isaac Lab](https://developer.nvidia.com/isaac-sim)、[MuJoCo](https://mujoco.org/)、[DexJoCo v1.1](https://github.com/DexJoCo/DexJoCo)（`arXiv:2605.16257`）以及 Farama Foundation 的 [Gymnasium-Robotics](https://robotics.farama.org/) / [Minari](https://minari.farama.org/) D4RL 基准构建。
 
 ## 开源协议
 

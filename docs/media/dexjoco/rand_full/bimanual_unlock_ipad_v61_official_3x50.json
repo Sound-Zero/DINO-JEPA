@@ -9,7 +9,7 @@
   ],
   "regime": "rand_full",
   "version_tag": "v6.1",
-  "checkpoint": "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\checkpoints\\rand_full\\bimanual_unlock_ipad_v61\\stage2_best.pt",
+  "checkpoint": "outputs/checkpoints/rand_full/bimanual_unlock_ipad_v61/stage2_best.pt",
   "checkpoint_stage": 2,
   "checkpoint_step": 500,
   "seeds": [
@@ -3858,9 +3858,9 @@
   },
   "paired_comparison": null,
   "merged_from": [
-    "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\eval\\rand_full\\v61\\bimanual_unlock_ipad_v61_seed0.json",
-    "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\eval\\rand_full\\v61\\bimanual_unlock_ipad_v61_seed1.json",
-    "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\eval\\rand_full\\v61\\bimanual_unlock_ipad_v61_seed2.json"
+    "outputs/eval/rand_full/v61/bimanual_unlock_ipad_v61_seed0.json",
+    "outputs/eval/rand_full/v61/bimanual_unlock_ipad_v61_seed1.json",
+    "outputs/eval/rand_full/v61/bimanual_unlock_ipad_v61_seed2.json"
   ],
   "wall_seconds": 6380.52,
   "max_shard_wall_seconds": 2457.88

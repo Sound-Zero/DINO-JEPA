@@ -4,7 +4,7 @@
   "bimanual": false,
   "regime": "rand_full",
   "version_tag": "v6.1",
-  "checkpoint": "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\checkpoints\\rand_full\\water_plant_v61\\stage2_best.pt",
+  "checkpoint": "outputs/checkpoints/rand_full/water_plant_v61/stage2_best.pt",
   "checkpoint_step": 1000,
   "split": "val",
   "ode_steps": 8,

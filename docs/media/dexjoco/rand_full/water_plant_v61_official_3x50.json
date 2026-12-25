@@ -8,7 +8,7 @@
   ],
   "regime": "rand_full",
   "version_tag": "v6.1",
-  "checkpoint": "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\checkpoints\\rand_full\\water_plant_v61\\stage2_best.pt",
+  "checkpoint": "outputs/checkpoints/rand_full/water_plant_v61/stage2_best.pt",
   "checkpoint_stage": 2,
   "checkpoint_step": 1000,
   "seeds": [
@@ -7696,9 +7696,9 @@
     ]
   },
   "merged_from": [
-    "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\eval\\rand_full\\v61\\water_plant_v61_seed0.json",
-    "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\eval\\rand_full\\v61\\water_plant_v61_seed1.json",
-    "d:\\Users\\a1099\\Desktop\\simulation\\06_dexjoco_benchmark\\dexjoco_dino_jepa\\outputs\\eval\\rand_full\\v61\\water_plant_v61_seed2.json"
+    "outputs/eval/rand_full/v61/water_plant_v61_seed0.json",
+    "outputs/eval/rand_full/v61/water_plant_v61_seed1.json",
+    "outputs/eval/rand_full/v61/water_plant_v61_seed2.json"
   ],
   "wall_seconds": 6552.4,
   "max_shard_wall_seconds": 3139.9

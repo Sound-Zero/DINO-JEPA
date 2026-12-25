@@ -6,9 +6,11 @@
 
 Every comparison reported in this repository is strictly controlled: both controllers share the exact same model checkpoint, observation sensors, simulator build, domain randomization settings, evaluation seeds, and success predicates.
 
-External cross-paper baselines from other benchmarks (such as single-view frozen-encoder BC, few-shot point-cloud policies, or full-state offline RL) are intentionally omitted from the repository's comparison tables and charts because their camera setups, demonstration counts, auxiliary training targets, and success criteria differ from the protocols evaluated here.
+External cross-paper baselines from other benchmarks (such as single-view frozen-encoder BC, few-shot point-cloud policies, or full-state offline RL) are intentionally omitted from the PiPER and Adroit comparison tables because their camera setups, demonstration counts, auxiliary training targets, and success criteria differ from the local protocols evaluated here.
 
-本仓库仅报告**严格同一条件下**的受控对照结果（完全相同的模型权重、观测输入、仿真版本、随机化配置、评测种子与成功判据）。对于相机视角、示范轨迹数量、辅助监督或成功判据不同的外部论文结果，本仓库不作跨协议对比展示。
+For **DexJoCo v1.1 (`rand_full`, `arXiv:2605.16257`)**, we run the **exact unmodified official simulator, official 100-demo datasets, matched official camera sets (`V=2` single-arm, `V=3` bimanual), non-privileged static proprioception only (`VelSens == 0.000000` verified across all 11 tasks), and official `3 seeds × 50 episodes = 150 episodes/task` protocol** across all 11/11 tasks, enabling direct apples-to-apples comparison against Official Table 2 baselines.
+
+本仓库仅报告**严格同一条件下**的受控对照结果（完全相同的模型权重、观测输入、仿真版本、随机化配置、评测种子与成功判据）。PiPER 与 Adroit 任务因与外部论文在相机视角、示范轨迹数量、辅助监督或成功判据上不一致，不作跨协议对比；**DexJoCo v1.1（`rand_full`）** 严格遵循官方原版仿真环境、官方 100 条示范数据集、同口径相机配置（单臂 2 路 / 双臂 3 路）、纯静态本体无特权输入及全 11 任务 `3×50` 官方盲测协议，因此在严格同口径下与论文表 2 基线直接对照。
 
 ## Paired controller comparison
 
@@ -31,7 +33,28 @@ External cross-paper baselines from other benchmarks (such as single-view frozen
 | [Pen, visual DR 1.0](media/adroit_pen/stress_test_report.json) | 50 | 40/50 (80.0%) | 40/50 (80.0%) | 2 | 2 | 0.0 pp |
 | [Pen, combined L3 shifts](media/adroit_pen/stress_test_report.json) | 30 | 15/30 (50.0%) | 15/30 (50.0%) | 0 | 0 | 0.0 pp |
 
+### DexJoCo v1.1 (`rand_full`, Official 11/11 3×50 Paired Evaluation)
+
+Each task runs 3 independent seeds × 50 episodes = 150 blind episodes (`ep_seed = seed_idx * 1000 + ep_i`, 1,650 paired episodes / 3,300 total evaluations across 11 tasks) using identical DINO-JEPA `v6.2` checkpoints, unmodified official MuJoCo `3.4.0` environments, strict official camera sets (`V=2` single-arm, `V=3` bimanual), and non-privileged static proprioception only (`VelSens == 0.000000` verified across all 11 tasks). Policy-Only uses zero-lag `M=4` trimmed-$SE(3)$ consensus; JEPA-MPC uses `K=16` candidates with wall-clock rescue gating.
+
+| Task (`rand_full`) | Stride | Policy (`M=4`) | JEPA-MPC (`K=16`) | MPC only (Rescued) | Policy only (Regressed) | MPC gain | Official JSON |
+|:---|---:|---:|---:|---:|---:|---:|:---|
+| Water Plant | 4 | 79.3 ± 2.3% | 79.3 ± 4.6% | 12 | 12 | +0.0 pp | [JSON](media/dexjoco/rand_full/water_plant_v62_official_3x50.json) |
+| Hammer Nail | 4 | 44.0 ± 5.3% | 44.7 ± 1.2% | 24 | 23 | +0.7 pp | [JSON](media/dexjoco/rand_full/hammer_nail_v62_official_3x50.json) |
+| Fold Glasses | 4 | 35.3 ± 3.1% | 34.0 ± 2.0% | 26 | 28 | -1.3 pp | [JSON](media/dexjoco/rand_full/fold_glasses_v62_official_3x50.json) |
+| Pinch Tongs | 4 | 52.7 ± 8.1% | 45.3 ± 4.2% | 26 | 37 | -7.3 pp | [JSON](media/dexjoco/rand_full/pinch_tongs_v62_official_3x50.json) |
+| Pick Bucket | 4 | 64.0 ± 5.3% | 63.3 ± 11.7% | 24 | 25 | -0.7 pp | [JSON](media/dexjoco/rand_full/pick_bucket_v62_official_3x50.json) |
+| Click Mouse | 2 | 68.0 ± 7.2% | 61.3 ± 1.2% | 22 | 32 | -6.7 pp | [JSON](media/dexjoco/rand_full/click_mouse_v62_official_3x50.json) |
+| Photograph /B | 4 | 28.7 ± 5.0% | 23.3 ± 4.2% | 14 | 22 | -5.3 pp | [JSON](media/dexjoco/rand_full/bimanual_photograph_v62_official_3x50.json) |
+| Unlock iPad /B | 2 | 50.0 ± 3.5% | 46.7 ± 4.2% | 11 | 16 | -3.3 pp | [JSON](media/dexjoco/rand_full/bimanual_unlock_ipad_v62_official_3x50.json) |
+| Assembly /B | 2 | 0.0 ± 0.0% | 0.0 ± 0.0% | 0 | 0 | +0.0 pp | [JSON](media/dexjoco/rand_full/bimanual_assembly_v62_official_3x50.json) |
+| Hanoi /B | 4 | 2.7 ± 1.2% | 2.0 ± 2.0% | 2 | 3 | -0.7 pp | [JSON](media/dexjoco/rand_full/bimanual_hanoi_v62_official_3x50.json) |
+| Microwave /B | 4 | 30.7 ± 6.4% | 37.3 ± 2.3% | 24 | 14 | **+6.7 pp** | [JSON](media/dexjoco/rand_full/bimanual_microwave_cook_v62_official_3x50.json) |
+| **11-Task Mean** | — | **41.4%** | **39.8%** | **185** | **212** | **-1.6 pp** | [Leaderboard](media/dexjoco/LEADERBOARD.md) |
+
 ## Local task protocols and metric definitions
+
+- **DexJoCo v1.1 (`MuJoCo 3.4.0`, `arXiv:2605.16257`, `rand_full`)**: Unmodified official single-arm (`V=2`: `ego`, `wrist`) and bimanual (`V=3`: `ego`, `wrist_left`, `wrist_right`) environments rendered at `640×640` (`offsamples=0`, `action_format="quaternion"`), trained strictly on the official 100 demos/task (`90` train / `10` val episodes) with static proprioception only (`VelSens == 0.000000` verified across all 11 tasks) and evaluated on 3 seeds × 50 episodes = 150 blind episodes per task (`0..49`, `1000..1049`, `2000..2049`; all dev selection strictly on disjoint seeds `9000..9009`). See [dexjoco/README.md](../dexjoco/README.md) and [LEADERBOARD.md](media/dexjoco/LEADERBOARD.md).
 
 - **PiPER (`Isaac Sim 4.5`)**: Uses a [custom bracket placement task](../env/isaac_tabletop_env.py) with 10 trials requiring a 180° flip (`−Z`) and 10 direct transfers (`+Z`). Placement succeeds when the bracket settles within `14 cm` horizontally of the target with coated-face tilt `≤ ~20°`. The Full-DR suite varies both appearance and physical parameters.
 - **Adroit Relocate (`MuJoCo 4.2`, `AdroitHandRelocate-v1`)**: Succeeds when the ball stays within `10 cm` of the target sphere for [five consecutive steps](../adroit/configs/config.py). The separate [50-seed visual-DR test](media/adroit/stress_test_report.json) evaluated MPC only (`49/50`, `98%`) and is therefore reported as a standalone stress run rather than a policy-vs-MPC ablation.
