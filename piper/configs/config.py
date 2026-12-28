@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SIM_WORKSPACE = PROJECT_ROOT.parent
+REPO_ROOT = PROJECT_ROOT.parent
+SIM_WORKSPACE = REPO_ROOT.parent
 
 # Source asset locations (read-only)
 SRC_BRACKET_NPZ = SIM_WORKSPACE / "fuyao_isaacsim" / "assets" / "parts" / "bracket.npz"

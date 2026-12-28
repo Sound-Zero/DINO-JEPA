@@ -102,8 +102,9 @@ def main():
     engine = PiperJEPAInference(cfg)
     q_home = engine.q_home_rad.copy()
 
-    ref_mZ = np.asarray(Image.open(PKG_ROOT.parent / "docs" / "media" / "ref_overhead_wrist_minusZ.png").convert("RGB"))[:, :, ::-1]
-    ref_pZ = np.asarray(Image.open(PKG_ROOT.parent / "docs" / "media" / "ref_overhead_wrist_plusZ.png").convert("RGB"))[:, :, ::-1]
+    _ref_dir = PKG_ROOT.parents[1] / "docs" / "media" / "piper"
+    ref_mZ = np.asarray(Image.open(_ref_dir / "ref_overhead_wrist_minusZ.png").convert("RGB"))[:, :, ::-1]
+    ref_pZ = np.asarray(Image.open(_ref_dir / "ref_overhead_wrist_plusZ.png").convert("RGB"))[:, :, ::-1]
     state = {"show_plus": False}
 
     def on_web_action(act: str):

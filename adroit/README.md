@@ -1,5 +1,10 @@
 # DINO-JEPA — 30-DoF Shadow Hand Extension (Adroit)
 
+<p>
+  <a href="../README.md">← Back to DINO-JEPA (English)</a> ·
+  <a href="../README_ZH.md">简体中文主文档</a>
+</p>
+
 Validates the exact **`DINO-JEPA`** Pure-Transformer World-Action Architecture (`45.17M` params) on the canonical 30-DoF multi-fingered dexterous Pick-and-Place benchmark **`AdroitHandRelocate-v1`** (6-DoF wrist + 24-DoF Shadow Hand in live MuJoCo 4.2 physics).
 
 ## Key Architecture Transfer (Zero Architectural Hackery)

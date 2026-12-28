@@ -14,7 +14,7 @@ VIDEO_DIR = OUTPUTS_DIR / "videos"
 
 # Local DINOv2-S/14 hub cache & fallback vendor dir
 DINOV2_HUB_CACHE = Path.home() / ".cache" / "torch" / "hub" / "facebookresearch_dinov2_main"
-DEPLOY_VENDOR_DINO = PROJECT_ROOT.parent / "deploy" / "vendor" / "dinov2_local"
+DEPLOY_VENDOR_DINO = PROJECT_ROOT.parent / "piper" / "deploy" / "vendor" / "dinov2_local"
 
 
 @dataclass

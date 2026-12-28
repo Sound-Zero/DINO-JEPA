@@ -1,6 +1,11 @@
 # DINO-JEPA 真机部署交付包（福耀支架抓取与 180° 翻面）
 
-本交付包包含已完成正式训练与在线 RL/HG-DAgger 微调的 **`DINO-JEPA`（44.95M 纯 Transformer JEPA 世界-动作模型）** 最优权重与**完全离线的独立推理框架**。
+<p>
+  <a href="../../README_ZH.md">← 返回 DINO-JEPA 主文档</a> ·
+  <a href="../README.md">PiPER 模块说明</a>
+</p>
+
+本交付包包含已完成正式训练与在线 RL/HG-DAgger 微调的 **`DINO-JEPA`（44.95M 纯 Transformer JEPA 世界-动作模型）** 最优权重与**完全离线的独立推理框架**（本仓库内位于 `piper/deploy/`）。
 
 - **零仿真引擎依赖**：无需安装 Isaac Sim、PyBullet 或 ROS。
 - **100% 纯离线运行**：已内置最小化 `dinov2_local` 网络定义（`vendor/dinov2_local`）与 `piper_description.urdf`（纯 NumPy 正运动学），工控机断网即可加载权重与推理。

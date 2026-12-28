@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="402" viewBox="0 0 1040 402" role="img" aria-labelledby="title desc">
+<title id="title">Matched-Seed Latent MPC Ablation (Identical Checkpoints · 20 Pairs / Suite)</title>
+<desc id="desc">Strictly controlled 20-seed paired comparison of direct policy vs latent MPC across PiPER, Adroit Relocate, and Adroit Pen.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;}</style>
+<rect x="1" y="1" width="1038" height="400" rx="10" fill="#ffffff" stroke="#dfe5eb" stroke-width="1.2"/>
+<text x="28" y="36" text-anchor="start" fill="#182739" font-size="18" font-weight="700">Matched-Seed Latent MPC Ablation (Identical Checkpoints · 20 Pairs / Suite)</text>
+<text x="28" y="57" text-anchor="start" fill="#5b6c7e" font-size="12.5" font-weight="400">Direct Flow-Matching Policy (K=1) vs. Latent JEPA-MPC (K=20) · 1 trial = 5 pp</text>
+<rect x="752" y="24" width="14" height="10" rx="2" fill="#89a1b6" stroke="none" stroke-width="1"/>
+<text x="772" y="33" text-anchor="start" fill="#5b6c7e" font-size="12" font-weight="500">Policy (K=1)</text>
+<rect x="876" y="24" width="14" height="10" rx="2" fill="#9c1927" stroke="none" stroke-width="1"/>
+<text x="896" y="33" text-anchor="start" fill="#9c1927" font-size="12" font-weight="600">JEPA-MPC (K=20)</text>
+<rect x="24" y="72" width="992" height="32" rx="6" fill="#f6f8fa" stroke="none" stroke-width="1"/>
+<text x="38" y="93" text-anchor="start" fill="#5b6c7e" font-size="12.5" font-weight="700">Task &amp; Regime</text>
+<text x="315" y="93" text-anchor="start" fill="#5b6c7e" font-size="12.5" font-weight="700">Policy (K=1)</text>
+<text x="535" y="93" text-anchor="start" fill="#5b6c7e" font-size="12.5" font-weight="700">JEPA-MPC (K=20)</text>
+<text x="760" y="93" text-anchor="middle" fill="#5b6c7e" font-size="12.5" font-weight="700">Pol. Only</text>
+<text x="848" y="93" text-anchor="middle" fill="#5b6c7e" font-size="12.5" font-weight="700">MPC Only</text>
+<text x="954" y="93" text-anchor="middle" fill="#5b6c7e" font-size="12.5" font-weight="700">ΔSR</text>
+<rect x="24" y="112" width="992" height="46" rx="6" fill="#fdf2f3" stroke="none" stroke-width="1"/>
+<text x="38" y="133" text-anchor="start" fill="#182739" font-size="14.5" font-weight="700">PiPER</text>
+<text x="38" y="150" text-anchor="start" fill="#5b6c7e" font-size="12" font-weight="400">Full DR</text>
+<rect x="315" y="130" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="315" y="130" width="61" height="12" rx="3" fill="#89a1b6" stroke="none" stroke-width="1"/>
+<text x="447" y="141" text-anchor="start" fill="#39495b" font-size="13" font-weight="600">10/20 (50%)</text>
+<rect x="535" y="130" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="535" y="130" width="97.6" height="12" rx="3" fill="#9c1927" stroke="none" stroke-width="1"/>
+<text x="667" y="141" text-anchor="start" fill="#9c1927" font-size="13" font-weight="700">16/20 (80%)</text>
+<text x="760" y="141" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">1</text>
+<text x="848" y="141" text-anchor="middle" fill="#9c1927" font-size="13.5" font-weight="700">7</text>
+<rect x="914" y="123" width="80" height="26" rx="13" fill="#9c1927" stroke="none" stroke-width="1"/>
+<text x="954" y="141" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">+30 pp</text>
+<line x1="28" y1="162" x2="1012" y2="162" stroke="#dfe5eb" stroke-width="0.9"/>
+<text x="38" y="187" text-anchor="start" fill="#182739" font-size="14.5" font-weight="700">Adroit Relocate</text>
+<text x="38" y="204" text-anchor="start" fill="#5b6c7e" font-size="12" font-weight="400">Nominal</text>
+<rect x="315" y="184" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="315" y="184" width="115.9" height="12" rx="3" fill="#89a1b6" stroke="none" stroke-width="1"/>
+<text x="447" y="195" text-anchor="start" fill="#39495b" font-size="13" font-weight="600">19/20 (95%)</text>
+<rect x="535" y="184" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="535" y="184" width="115.9" height="12" rx="3" fill="#365e80" stroke="none" stroke-width="1"/>
+<text x="667" y="195" text-anchor="start" fill="#182739" font-size="13" font-weight="600">19/20 (95%)</text>
+<text x="760" y="195" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">0</text>
+<text x="848" y="195" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">0</text>
+<rect x="918" y="178" width="72" height="24" rx="12" fill="#f6f8fa" stroke="#dfe5eb" stroke-width="1"/>
+<text x="954" y="195" text-anchor="middle" fill="#5b6c7e" font-size="12.5" font-weight="600">0 pp</text>
+<line x1="28" y1="216" x2="1012" y2="216" stroke="#dfe5eb" stroke-width="0.9"/>
+<text x="38" y="241" text-anchor="start" fill="#182739" font-size="14.5" font-weight="700">Adroit Relocate</text>
+<text x="38" y="258" text-anchor="start" fill="#5b6c7e" font-size="12" font-weight="400">Visual DR</text>
+<rect x="315" y="238" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="315" y="238" width="122" height="12" rx="3" fill="#89a1b6" stroke="none" stroke-width="1"/>
+<text x="447" y="249" text-anchor="start" fill="#39495b" font-size="13" font-weight="600">20/20 (100%)</text>
+<rect x="535" y="238" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="535" y="238" width="122" height="12" rx="3" fill="#365e80" stroke="none" stroke-width="1"/>
+<text x="667" y="249" text-anchor="start" fill="#182739" font-size="13" font-weight="600">20/20 (100%)</text>
+<text x="760" y="249" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">0</text>
+<text x="848" y="249" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">0</text>
+<rect x="918" y="232" width="72" height="24" rx="12" fill="#f6f8fa" stroke="#dfe5eb" stroke-width="1"/>
+<text x="954" y="249" text-anchor="middle" fill="#5b6c7e" font-size="12.5" font-weight="600">0 pp</text>
+<line x1="28" y1="270" x2="1012" y2="270" stroke="#dfe5eb" stroke-width="0.9"/>
+<text x="38" y="295" text-anchor="start" fill="#182739" font-size="14.5" font-weight="700">Adroit Pen</text>
+<text x="38" y="312" text-anchor="start" fill="#5b6c7e" font-size="12" font-weight="400">Nominal</text>
+<rect x="315" y="292" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="315" y="292" width="79.3" height="12" rx="3" fill="#89a1b6" stroke="none" stroke-width="1"/>
+<text x="447" y="303" text-anchor="start" fill="#39495b" font-size="13" font-weight="600">13/20 (65%)</text>
+<rect x="535" y="292" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="535" y="292" width="85.4" height="12" rx="3" fill="#9c1927" stroke="none" stroke-width="1"/>
+<text x="667" y="303" text-anchor="start" fill="#9c1927" font-size="13" font-weight="700">14/20 (70%)</text>
+<text x="760" y="303" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">0</text>
+<text x="848" y="303" text-anchor="middle" fill="#9c1927" font-size="13.5" font-weight="700">1</text>
+<rect x="914" y="285" width="80" height="26" rx="13" fill="#9c1927" stroke="none" stroke-width="1"/>
+<text x="954" y="303" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">+5 pp</text>
+<line x1="28" y1="324" x2="1012" y2="324" stroke="#dfe5eb" stroke-width="0.9"/>
+<text x="38" y="349" text-anchor="start" fill="#182739" font-size="14.5" font-weight="700">Adroit Pen</text>
+<text x="38" y="366" text-anchor="start" fill="#5b6c7e" font-size="12" font-weight="400">Visual DR</text>
+<rect x="315" y="346" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="315" y="346" width="85.4" height="12" rx="3" fill="#89a1b6" stroke="none" stroke-width="1"/>
+<text x="447" y="357" text-anchor="start" fill="#39495b" font-size="13" font-weight="600">14/20 (70%)</text>
+<rect x="535" y="346" width="122" height="12" rx="3" fill="#f1f4f7" stroke="none" stroke-width="1"/>
+<rect x="535" y="346" width="85.4" height="12" rx="3" fill="#365e80" stroke="none" stroke-width="1"/>
+<text x="667" y="357" text-anchor="start" fill="#182739" font-size="13" font-weight="600">14/20 (70%)</text>
+<text x="760" y="357" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">1</text>
+<text x="848" y="357" text-anchor="middle" fill="#5b6c7e" font-size="13.5" font-weight="500">1</text>
+<rect x="918" y="340" width="72" height="24" rx="12" fill="#f6f8fa" stroke="#dfe5eb" stroke-width="1"/>
+<text x="954" y="357" text-anchor="middle" fill="#5b6c7e" font-size="12.5" font-weight="600">0 pp</text>
+</svg>

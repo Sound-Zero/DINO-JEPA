@@ -9,9 +9,11 @@ __pycache__/
 *实验手册*
 *manual_private*
 
-# Large training datasets, checkpoints & logs (distribute weights via GitHub Releases)
-outputs/dataset/
-outputs/checkpoints*/
+# Generated assets, datasets, checkpoints & runtime caches (distribute weights via GitHub Releases)
+outputs/
+piper/outputs/
+piper/assets/generated/
+piper/weights/
 adroit/outputs/
 adroit/env/_gl/
 adroit_pen/outputs/

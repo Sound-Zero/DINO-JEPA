@@ -231,8 +231,9 @@ class RobotWebController:
         self.engine = PiperJEPAInference(self.cfg)
         self.log(f"Model ready on {self.engine.device} (44.95M params)")
 
-        self.ref_mZ = np.asarray(Image.open(PKG_ROOT.parent / "docs" / "media" / "ref_overhead_wrist_minusZ.png").convert("RGB"))[:, :, ::-1]
-        self.ref_pZ = np.asarray(Image.open(PKG_ROOT.parent / "docs" / "media" / "ref_overhead_wrist_plusZ.png").convert("RGB"))[:, :, ::-1]
+        _ref_dir = PKG_ROOT.parents[1] / "docs" / "media" / "piper"
+        self.ref_mZ = np.asarray(Image.open(_ref_dir / "ref_overhead_wrist_minusZ.png").convert("RGB"))[:, :, ::-1]
+        self.ref_pZ = np.asarray(Image.open(_ref_dir / "ref_overhead_wrist_plusZ.png").convert("RGB"))[:, :, ::-1]
 
         self.log(f"Opening RealSense D435 top={top_serial}, wrist={wrist_serial}...")
         self.cap_top = open_camera(serial=top_serial)

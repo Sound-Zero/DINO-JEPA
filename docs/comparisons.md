@@ -1,6 +1,6 @@
 # Controlled ablations and evaluation protocols
 
-[English README](../README.md#results) · [简体中文](../README_ZH.md#实验结果) · [Table generator](plot_comparisons.py)
+[English README](../README.md#benchmarks) · [简体中文](../README_ZH.md#基准评测结果) · [Figure generator](scripts/plot_comparisons.py)
 
 ## Comparison policy
 
@@ -14,13 +14,13 @@ For **DexJoCo v1.1 (`rand_full`, `arXiv:2605.16257`)**, we run the **exact unmod
 
 ## Paired controller comparison
 
-[Table 1 (EN)](media/paired_outcomes.svg) and [表 1 (ZH)](media/paired_outcomes_zh.svg) compare direct policy execution (`K=1`) against latent MPC (`K=20`) at the same checkpoint. The [table generator](plot_comparisons.py) joins per-episode logs by `seed` within each condition. "Policy only" and "MPC only" count trials in which only that controller succeeded. Change is the MPC success rate minus the direct policy success rate, in percentage points. On 20-seed suites, each trial shifts the rate by 5 percentage points.
+[Figure 4 (EN)](figures/paired_ablation.svg) and [图 4 (ZH)](figures/paired_ablation_zh.svg) compare direct policy execution (`K=1`) against latent MPC (`K=20`) at the same checkpoint. The [figure generator](scripts/plot_comparisons.py) joins per-episode logs by `seed` within each condition. "Policy only" and "MPC only" count trials in which only that controller succeeded. Change is the MPC success rate minus the direct policy success rate, in percentage points. On 20-seed suites, each trial shifts the rate by 5 percentage points.
 
-### 20-seed matched suites (Table 1)
+### 20-seed matched suites (Figure 4)
 
 | Task and condition | Both succeed | MPC only | Policy only | Both fail | MPC gain |
 |:---|---:|---:|---:|---:|---:|
-| [PiPER, full DR](media/robustness_report_v5.json) | 9 | 7 | 1 | 3 | +30 pp |
+| [PiPER, full DR](media/piper/robustness_report_v5.json) | 9 | 7 | 1 | 3 | +30 pp |
 | [Relocate, nominal](media/adroit/stage1_eval_report.json) | 19 | 0 | 0 | 1 | 0 pp |
 | [Relocate, visual DR](media/adroit/stage1_eval_report.json) | 20 | 0 | 0 | 0 | 0 pp |
 | [Pen, nominal](media/adroit_pen/stage1_eval_report.json) | 13 | 1 | 0 | 6 | +5 pp |
@@ -56,18 +56,18 @@ Each task runs 3 independent seeds × 50 episodes = 150 blind episodes (`ep_seed
 
 - **DexJoCo v1.1 (`MuJoCo 3.4.0`, `arXiv:2605.16257`, `rand_full`)**: Unmodified official single-arm (`V=2`: `ego`, `wrist`) and bimanual (`V=3`: `ego`, `wrist_left`, `wrist_right`) environments rendered at `640×640` (`offsamples=0`, `action_format="quaternion"`), trained strictly on the official 100 demos/task (`90` train / `10` val episodes) with static proprioception only (`VelSens == 0.000000` verified across all 11 tasks) and evaluated on 3 seeds × 50 episodes = 150 blind episodes per task (`0..49`, `1000..1049`, `2000..2049`; all dev selection strictly on disjoint seeds `9000..9009`). See [dexjoco/README.md](../dexjoco/README.md) and [LEADERBOARD.md](media/dexjoco/LEADERBOARD.md).
 
-- **PiPER (`Isaac Sim 4.5`)**: Uses a [custom bracket placement task](../env/isaac_tabletop_env.py) with 10 trials requiring a 180° flip (`−Z`) and 10 direct transfers (`+Z`). Placement succeeds when the bracket settles within `14 cm` horizontally of the target with coated-face tilt `≤ ~20°`. The Full-DR suite varies both appearance and physical parameters.
+- **PiPER (`Isaac Sim 4.5`)**: Uses a [custom bracket placement task](../piper/env/isaac_tabletop_env.py) with 10 trials requiring a 180° flip (`−Z`) and 10 direct transfers (`+Z`). Placement succeeds when the bracket settles within `14 cm` horizontally of the target with coated-face tilt `≤ ~20°`. The Full-DR suite varies both appearance and physical parameters.
 - **Adroit Relocate (`MuJoCo 4.2`, `AdroitHandRelocate-v1`)**: Succeeds when the ball stays within `10 cm` of the target sphere for [five consecutive steps](../adroit/configs/config.py). The separate [50-seed visual-DR test](media/adroit/stress_test_report.json) evaluated MPC only (`49/50`, `98%`) and is therefore reported as a standalone stress run rather than a policy-vs-MPC ablation.
 - **Adroit Pen (`MuJoCo 4.2`, `AdroitHandPen-v1`)**: Uses [local thresholds](../adroit_pen/configs/config.py) and [episode metrics](../adroit_pen/env/adroit_pen_dualview_env.py). A step counts as aligned when the pen is at least `11.5 cm` high, within `12.5 cm` of the palm, within `7.5 cm` of the target, and its axis cosine exceeds `0.95`. `DAPG-20` requires at least `20` aligned steps in `100` (`Strict-25`: at least `25`). A drop is recorded independently whenever `pen_z < 7.5 cm`.
   - **D4RL normalized return** is reported strictly as a standard task reward scale computed directly from the native environment return via the [D4RL reference constants](https://github.com/Farama-Foundation/D4RL/blob/master/d4rl/infos.py) (`96.262799` → `0`, `3076.8331017826877` → `100`).
 - **Evaluation seed sequences**: Adroit 20-seed suites start at `50000` (`50000 + 17 * i`), 50-seed visual-DR suites start at `60000`, and 30-seed L3 OOD suites start at `80000` (`adroit_pen/eval/stress_test.py`). All evaluation seeds are strictly disjoint from training and validation data.
 
-## Regenerating Table 1
+## Regenerating Figure 4
 
 Run from the repository root with Python 3.10 or later (standard library only):
 
 ```bash
-python docs/plot_comparisons.py
+python docs/scripts/plot_comparisons.py
 ```
 
-This script reads only the archived local JSON reports and regenerates `docs/media/paired_outcomes.svg` and `docs/media/paired_outcomes_zh.svg`.
+This script reads only the archived local JSON reports and regenerates `docs/figures/paired_ablation.svg` and `docs/figures/paired_ablation_zh.svg`.

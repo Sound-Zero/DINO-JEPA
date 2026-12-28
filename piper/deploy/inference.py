@@ -21,16 +21,19 @@ import torch
 from PIL import Image
 
 import sys as _sys
-_REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(_REPO_ROOT) not in _sys.path:
-    _sys.path.insert(0, str(_REPO_ROOT))
+_PIPER_ROOT = Path(__file__).resolve().parents[1]
+_REPO_ROOT = _PIPER_ROOT.parent
+if str(_PIPER_ROOT) not in _sys.path:
+    _sys.path.insert(0, str(_PIPER_ROOT))
 from models.jepa_lewam import ModelConfig, PiPERLeWAM
 from models.mpc_controller import JEPAMPCController, MPCConfig
 from models.piper_fk import PiperFK
 
 PKG_ROOT = Path(__file__).resolve().parent
-DEFAULT_WEIGHTS = _REPO_ROOT / "weights" / "piper_jepa_v5_stage2_best.pt"
-DEFAULT_URDF = _REPO_ROOT / "assets" / "piper_description.urdf"
+_CANDIDATE_WEIGHTS = _REPO_ROOT / "weights" / "piper_jepa_v5_stage2_best.pt"
+_LOCAL_WEIGHTS = _PIPER_ROOT / "weights" / "piper_jepa_v5_stage2_best.pt"
+DEFAULT_WEIGHTS = _CANDIDATE_WEIGHTS if _CANDIDATE_WEIGHTS.exists() or not _LOCAL_WEIGHTS.exists() else _LOCAL_WEIGHTS
+DEFAULT_URDF = _PIPER_ROOT / "assets" / "piper_description.urdf"
 
 # Same normalization constants used in training (for decoding visual B4-R localization telemetry)
 GRASP_POS_MEAN = np.array([0.3805, -0.1548, 0.0175], dtype=np.float32)

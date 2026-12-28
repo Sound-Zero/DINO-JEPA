@@ -10,7 +10,7 @@
 
 On the strict 11/11 macro-average under `rand_full`, DINO-JEPA v6.2 achieves **41.4%** (Policy-Only) and **39.8%** (JEPA-MPC) — ranking **#2 overall** behind DECO (`58.0%`) while outperforming **3B π₀.₅ (`34.1%`, +7.3 pp)**, **3B GR00T-N1.5 (`30.5%`, +10.9 pp)**, **DP-C (`28.4%`, +13.0 pp)**, **ACT (`22.7%`, +18.7 pp)**, and **DP-T (`20.0%`, +21.4 pp)** with ~40× fewer parameters, and winning **#1** on both `Unlock iPad /B` (`50.0%`) and `Pinch Tongs` (`52.7%`).
 
-![DexJoCo v1.1 rand_full 11-task official 3x50 leaderboard](../docs/media/dexjoco/rand_full/leaderboard_rand_full.png)
+![DexJoCo v1.1 rand_full 11-task official 3x50 leaderboard](../docs/figures/dexjoco_leaderboard.png)
 
 ## Strict Apples-to-Apples Compliance Protocol
 
