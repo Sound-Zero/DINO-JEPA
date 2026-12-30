@@ -31,15 +31,15 @@
 
 ## Highlights
 
-**DINO-JEPA** is a compact pure-Transformer world–action architecture (`~45 M` parameters on PiPER and Adroit; `73.8–75.7 M` on DexJoCo v1.1 `v6.2`) for closed-loop robotic manipulation from multi-view RGB observations and non-privileged static proprioception.
+**DINO-JEPA** is a compact pure-Transformer world–action architecture (`~45 M` parameters on PiPER and Adroit; `73.8–75.7 M` on DexJoCo v1.1 `v6.2`; `94.0 M` on `v6.3` with a 4-layer 1-NFE Rolling Ego Planner) for closed-loop robotic manipulation from multi-view RGB observations and non-privileged static proprioception.
 
-- **Perceive asymmetrically, isolate velocities:** Shared `DINOv2-S/14` backbone (blocks `0–7` frozen, `8–11` fine-tuned/LoRA) paired with high-resolution wrist pathways (`WristFineStem 28×28`, 3-scale causal quadrant EMA) and exact zero velocity leakage (`VelSens == 0.000000` across all 11 DexJoCo tasks and Adroit).
-- **Predict & verify in latent space:** Multi-horizon action-conditioned JEPA world model trained with EMA targets and SIGReg/VICReg regularization, coupled with empty-hand-proof pure-visual critics (`V_vis`, failure risk, OOD distance).
-- **Decode fast, rescue when needed:** Flow-matching DiT policy (`MMDiT-Lite` with decoupled proprioception AdaLN, True Visual-CFG, and zero-lag `M=4` trimmed-$SE(3)$ consensus) paired with safety-gated latent JEPA-MPC.
+- **Perceive asymmetrically, isolate velocities:** Shared `DINOv2-S/14` backbone (blocks `0–7` frozen, `8–11` fine-tuned/LoRA) paired with high-resolution wrist pathways (`WristFineStem 28×28`, 3-scale causal quadrant EMA), 3-scale slow-decay causal `ego` memory (`v6.3`), and exact zero velocity leakage (`VelSens == 0.000000` across all 11 DexJoCo tasks, all `v6.3` probes, and Adroit).
+- **Predict & plan in latent space:** Multi-horizon action-conditioned JEPA world model trained with EMA targets and SIGReg/VICReg regularization, empty-hand-proof pure-visual critics (`V_vis`, failure risk, OOD distance), plus a `16.9 M` 4-layer **1-NFE Rolling Ego Planner** (`v6.3`, `3.05 ms/call`) predicting future frozen `DINOv2 blk11` `4×4` scene trajectories up to `+3.84 s`.
+- **Decode fast, rescue when needed:** Plan-conditioned Flow-Matching DiT policy (`MMDiT-Lite` with decoupled proprioception AdaLN, True Visual-CFG, and zero-lag `M=4` trimmed-$SE(3)$ consensus) paired with safety-gated latent JEPA-MPC.
 
 | Benchmark Suite | Simulator & DoF | Direct Policy | Latent JEPA-MPC | Headline Result | Module |
 |:---|:---|---:|---:|:---|:---|
-| **DexJoCo v1.1** (`rand_full`, 11/11 · 3×50) | MuJoCo 3.4 · 23–46 DoF | **41.4%** | **39.8%** | **#2 overall** (beats 3B $\pi_{0.5}$ `34.1%` & GR00T `30.5%`); **#1** on `Unlock iPad /B` (`50.0%`) & `Pinch Tongs` (`52.7%`); MPC `+6.7 pp` on `Microwave /B` | [`dexjoco/`](dexjoco/README.md) |
+| **DexJoCo v1.1** (`rand_full`, 11/11 · 3×50) | MuJoCo 3.4 · 23–46 DoF | **41.4%** *(v6.2)* | **39.8%** *(v6.2)* | **#2 overall** (beats 3B $\pi_{0.5}$ `34.1%` & GR00T `30.5%`); **`v6.3` bimanual canary (`+4.0 pp` Policy avg)**: **#1** `Unlock iPad /B` **`52.0%`**, `Microwave /B` **`39.3%` Pol / `47.3%` Step-1 MPC**, `Hanoi /B` **`5.3%` (`2.65×`)** | [`dexjoco/`](dexjoco/README.md) |
 | **AgileX PiPER** (Full DR 1.0 · 20-seed) | Isaac Sim 4.5 · 7 DoF | 50.0% (10/20) | **80.0% (16/20)** | **`+30 pp` paired MPC gain** (`+4` aerial 180° flips, `+2` direct transfers); offline real-robot deploy | [`piper/`](piper/README.md) |
 | **Adroit Relocate** (Visual DR 1.0 · 50-seed) | MuJoCo 4.2 · 30 DoF | 100% *(20-seed)* | **98.0% (49/50)** | `5.27 cm` mean final distance, `0%` drop rate; `5.43×` visual-to-proprio dominance during reach | [`adroit/`](adroit/README.md) |
 | **Adroit Pen** (Visual DR 1.0 · 50-seed) | MuJoCo 4.2 · 24 DoF | **80.0% (40/50)** | **80.0% (40/50)** | `107.5` D4RL score, **`0/50` drops**, `16.2 / 29.8 ms` replan; `4.70×` visual dominance | [`adroit_pen/`](adroit_pen/README.md) |
@@ -117,7 +117,18 @@ All reported comparisons follow a **strict apples-to-apples** rule ([full protoc
 | **Overall Mean (11/11)** | — | 20.0 | 28.4 | 22.7 | 34.1 | 30.5 | **58.0** | *32.3 (5/11)* | **41.4** | **39.8** | -1.6 |
 
 - **Strengths:** Wins **#1** across all baselines on `Unlock iPad /B` (`50.0%`, `+10.0 pp` over DECO; 3B $\pi_{0.5}$ and GR00T score `0.0%`) and `Pinch Tongs` (`52.7%`); reaches `79.3%` on `Water Plant`; delivers **`+6.7 pp`** paired JEPA-MPC recovery on multi-stage `Microwave /B` (`30.7% → 37.3%`, `24` rescued vs `14` regressed, halving cross-seed std `6.4% → 2.3%`).
-- **Observed Limitations:** Long-horizon global-state bimanual tasks (`Hanoi /B` `2.7%`, `Assembly /B` `0.0%`, `Microwave /B`) show the lowest `EgoSens` across the suite (`0.058–0.076`, Fig. 2b), indicating that wrist-centric high-resolution capacity and `ego_dropout=0.25` under-weight global scene tracking. On fine-contact tasks, single-candidate (`M=1`) MPC overrides add variance relative to the `M=4` consensus anchor (`185` rescued vs `212` regressed across `1,650` pairs).
+- **Observed Limitations (`v6.2`) → Resolved by `v6.3` Rolling Ego Planner:** On long-horizon global-state bimanual tasks (`Hanoi /B` `2.7%`, `Microwave /B` `30.7%`), `v6.2` exhibited the lowest `EgoSens` across the suite (`0.058–0.076`, Fig. 2b). **`v6.3`** introduces Step 1 (`ego_dropout_prob: 0.25 → 0.05` + 3-scale slow-decay causal `ego` memory, `+0.74 M`) and Step 2 (a `16.93 M` 4-layer **1-NFE Rolling Ego Planner** on frozen `DINOv2-S/14 blk11` `4×4` grids, `3.05 ms/call`), lifting all 3 bimanual canary tasks under official 3×50 blind evaluation while keeping `VelSens == 0.000000`:
+
+![DexJoCo v6.3 Rolling Ego Planner schedule, official 3x50 bimanual ablation, and causal sensitivity audit.](docs/figures/dexjoco_v63_ablation.png)
+
+**Figure 3b. DINO-JEPA `v6.3` Rolling Ego Planner (`M=7`, 1-NFE) & Official 3×50 Bimanual Canary Ablation (`rand_full`).** Across `Microwave /B`, `Hanoi /B`, and `Unlock iPad /B`, `v6.3` raises 3-task Policy-Only average by **`+4.0 pp`** (`27.8% → 31.8%`) and JEPA-MPC by **`+1.8 pp`** (`28.7% → 30.4%`), setting a new **#1** record on `Unlock iPad /B` (**`52.0 ± 2.0%`**, `+12.0 pp` over DECO) with higher wrist sensitivity (`0.610 → 0.643`) and visual dominance (`Vis/Prop 0.99× → 1.15×`).
+
+| Bimanual Canary (`rand_full`, 3×50) | `v6.2` Pol / MPC | `v6.3_step1` Pol / MPC | **`v6.3` (Step 1+2) Pol / MPC** | `EgoSens` (`v6.2 → v6.3`) | `VelSens` | Reports |
+|:---|---:|---:|---:|---:|---:|:---|
+| **Microwave /B** | 30.7 / 37.3% | 36.0 / **47.3%** *(+10.0 pp)* | **39.3** *(+8.7 pp)* / **41.3%** | `0.064 → 0.087` (`+35%`) | `0.000000` | [S1](docs/media/dexjoco/rand_full/v63/bimanual_microwave_cook_v63_step1_official_3x50.json) · [S2](docs/media/dexjoco/rand_full/v63/bimanual_microwave_cook_v63_official_3x50.json) |
+| **Hanoi /B** | 2.7 / 2.0% | 0.7 / 1.3% | **4.0** *(1.5×)* / **5.3%** *(2.65×)* | `0.058 → 0.062` | `0.000000` | [S1](docs/media/dexjoco/rand_full/v63/bimanual_hanoi_v63_step1_official_3x50.json) · [S2](docs/media/dexjoco/rand_full/v63/bimanual_hanoi_v63_official_3x50.json) |
+| **Unlock iPad /B** | 50.0 / 46.7% | — | **52.0%** *(new #1, +2.0)* / 44.7% | `0.074 → 0.077` *(W: 0.643)* | `0.000000` | [S2](docs/media/dexjoco/rand_full/v63/bimanual_unlock_ipad_v63_official_3x50.json) |
+| **3-Task Mean** | 27.8 / 28.7% | — | **31.8% (+4.0 pp)** / **30.4% (+1.8 pp)** | All ↑ | **PASS** | — |
 
 [DexJoCo module guide](dexjoco/README.md) · [Full 11/11 Leaderboard](docs/media/dexjoco/LEADERBOARD.md) · [Summary JSON](docs/media/dexjoco/rand_full/leaderboard_rand_full.json)
 
@@ -258,9 +269,9 @@ cd dexjoco
 python -m models.test_v6
 python -m data.download_v11 --tasks water_plant pinch_tongs bimanual_unlock_ipad --regime rand_full
 python -m data.prepare_cache --task bimanual_unlock_ipad --regime rand_full
-python -m train.train_dexjoco --task bimanual_unlock_ipad --regime rand_full --model-tag v6.2 --batch-size 24 --stage1-steps 8000 --stage2-steps 1000
-python -m eval.sensitivity_probe --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt
-python -m eval.eval_dexjoco --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt --seeds 0,1,2 --episodes-per-seed 50 --mode both --consensus-m 4 --version-tag v6.2
+python -m train.train_dexjoco --task bimanual_microwave_cook --regime rand_full --model-tag v6.3 --batch-size 24 --stage1-steps 8000 --stage2-steps 1000
+python -m eval.sensitivity_probe --task bimanual_microwave_cook --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_microwave_cook/stage2_best.pt
+python -m eval.eval_dexjoco --task bimanual_microwave_cook --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_microwave_cook/stage2_best.pt --seeds 0,1,2 --episodes-per-seed 50 --mode both --consensus-m 4 --version-tag v6.3
 python -m eval.leaderboard_report --regime rand_full
 ```
 

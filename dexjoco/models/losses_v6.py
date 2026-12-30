@@ -413,6 +413,8 @@ def compute_flow_matching_loss_v6(
     *,
     fine_wrist_grid_t: Optional[torch.Tensor] = None,
     wrist_mem_q: Optional[torch.Tensor] = None,
+    ego_mem_q: Optional[torch.Tensor] = None,
+    ego_plan_tokens: Optional[torch.Tensor] = None,
     prop_drop_mask: Optional[torch.Tensor] = None,
     vis_drop_mask: Optional[torch.Tensor] = None,
     fm_step_base: float = 0.35,
@@ -447,6 +449,8 @@ def compute_flow_matching_loss_v6(
         z_mem=z_mem,
         fine_wrist_grid_t=fine_wrist_grid_t,
         wrist_mem_q=wrist_mem_q,
+        ego_mem_q=ego_mem_q,
+        ego_plan_tokens=ego_plan_tokens,
         prop_drop_mask=prop_drop_mask,
         vis_drop_mask=vis_drop_mask,
     )
@@ -1177,6 +1181,51 @@ def compute_stage1_loss(
                 q_scales.append((q_ctx * wg).sum(dim=1))
             wrist_mem_q = torch.stack(q_scales, dim=1)  # (B, 3, V_w, 4, 384)
 
+    # v6.3 Step 1: 3-scale slow-decay causal ego quadrant memory (with clean fallback if not precomputed)
+    ego_mem_q = batch.get("ego_mem_q")
+    if ego_mem_q is None and bool(getattr(model.cfg, "use_ego_mem", False)):
+        with torch.no_grad():
+            qe_ctx = model.vis_encoder.extract_ego_quadrants(prefix_all[:, :ctx_len, 0])  # (B, ctx_len, 4, 384)
+            offs_e = torch.tensor(list(model.cfg.context_offsets), device=device, dtype=torch.float32).abs()
+            egammas = tuple(float(g) for g in getattr(model.cfg, "ego_mem_gammas", (0.9867, 0.9960, 0.9987)))
+            e_scales = []
+            for g_val in egammas:
+                wg = torch.pow(torch.tensor(g_val, device=device, dtype=torch.float32), offs_e)
+                wg = (wg / wg.sum().clamp(min=1e-6)).view(1, ctx_len, 1, 1)
+                e_scales.append((qe_ctx * wg).sum(dim=1))
+            ego_mem_q = torch.stack(e_scales, dim=1)  # (B, 3, 4, 384)
+
+    # v6.3 Step 2: 4L Rolling Ego Planner on frozen DINOv2 blk11 4x4 ego grids -> Plan-Conditioned Wrist Flow-IDM
+    loss_ego_plan = Z_vis_t.new_zeros((), dtype=torch.float32)
+    ego_plan_tokens: Optional[torch.Tensor] = None
+    ego_plan_diag: Dict[str, torch.Tensor] = {}
+    if getattr(model, "ego_planner", None) is not None:
+        ego_ctx_b11 = batch.get("ego_ctx_blk11")
+        ego_fut_b11 = batch.get("ego_fut_blk11")
+        g_plan = int(getattr(model.cfg, "ego_plan_grid", 4))
+        if ego_ctx_b11 is None:
+            with torch.no_grad():
+                ego_ctx_b11 = model.vis_encoder.forward_frozen_ego_blk11_4x4(
+                    prefix_all[:, :ctx_len, 0], target_grid=g_plan
+                )
+        if ego_fut_b11 is None:
+            with torch.no_grad():
+                f_b11 = model.vis_encoder.forward_frozen_ego_blk11_4x4(
+                    prefix_all[:, ctx_len:, 0], target_grid=g_plan
+                )
+                n_slots = int(model.ego_planner.num_slots)
+                if f_b11.shape[1] < n_slots:
+                    pad_rep = f_b11[:, -1:].expand(B, n_slots - f_b11.shape[1], -1, -1)
+                    ego_fut_b11 = torch.cat([f_b11, pad_rep], dim=1)
+                else:
+                    ego_fut_b11 = f_b11[:, :n_slots]
+        loss_ego_plan, ego_plan_tokens, ego_plan_diag = model.ego_planner.compute_training_loss_and_plan(
+            ego_ctx_b11.to(device=device, dtype=Z_pol_ctx.dtype),
+            ego_fut_b11.to(device=device, dtype=Z_pol_ctx.dtype),
+            ego_mem_q=ego_mem_q,
+            static_prop_t=prop_pol_static[:, -1],
+        )
+
     sample_weights = batch.get("sample_weights")
     if sample_weights is None and "is_expert" in batch:
         sample_weights = batch["is_expert"].float() * batch.get("phase_weight", torch.ones(B, device=device)).float()
@@ -1193,6 +1242,8 @@ def compute_stage1_loss(
         bimanual=bimanual,
         fine_wrist_grid_t=fine_wrist_grid_t,
         wrist_mem_q=wrist_mem_q,
+        ego_mem_q=ego_mem_q,
+        ego_plan_tokens=ego_plan_tokens,
         prop_drop_mask=seq_pdrop,
         vis_drop_mask=seq_vdrop,
         fm_step_base=float(getattr(train_cfg, "fm_step_base", 0.35)),
@@ -1204,6 +1255,7 @@ def compute_stage1_loss(
 
     total = (
         w.get("fm", 2.50) * loss_fm
+        + w.get("ego_plan", 1.00) * loss_ego_plan
         + w.get("jepa_fine", 1.00) * loss_jepa_fine
         + w.get("jepa_multi", 0.60) * loss_jepa_multi
         + w.get("macro", 0.50) * loss_jepa_macro
@@ -1235,6 +1287,9 @@ def compute_stage1_loss(
         "sadl_k": k_v,
         "cos_macro": cos_tensors[f"cos_h{eff_horizons[-1]}"],
     }
+    if getattr(model, "ego_planner", None) is not None:
+        scalar_t["ego_plan"] = loss_ego_plan
+        scalar_t.update(ego_plan_diag)
     scalar_t.update(cos_tensors)
     scalar_t.update(critic_t)
     metrics = _batch_sync_scalars(scalar_t)

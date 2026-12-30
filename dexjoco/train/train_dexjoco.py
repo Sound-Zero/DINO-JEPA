@@ -118,7 +118,25 @@ def _apply_model_tag_overrides(mcfg: DexJoCoModelConfig, model_tag_arg: str) -> 
                 setattr(mcfg, attr, val)
         return "v6.0"
 
+    if low in ("v6.3_step1", "v6.3a", "6.3_step1", "step1"):
+        mcfg.use_ego_mem = True
+        mcfg.use_rolling_ego_planner = False
+        if bool(mcfg.bimanual):
+            mcfg.ego_dropout_prob = 0.05
+            mcfg.ego_dropout_early_prob = 0.05
+        return "v6.3_step1"
+
+    if low in ("v6.3", "6.3", "v6.3_step2", "v6.3b", "step2"):
+        mcfg.use_ego_mem = True
+        mcfg.use_rolling_ego_planner = True
+        if bool(mcfg.bimanual):
+            mcfg.ego_dropout_prob = 0.05
+            mcfg.ego_dropout_early_prob = 0.05
+        return "v6.3"
+
     if low in ("v6.2", "6.2", "v3"):
+        mcfg.use_ego_mem = False
+        mcfg.use_rolling_ego_planner = False
         return "v6.2"
 
     if raw:
@@ -153,6 +171,10 @@ def _build_dexjoco_dataset(
     }
     if "use_quadrant_wrist_mem" in sig.parameters or has_vkw:
         kw["use_quadrant_wrist_mem"] = bool(getattr(cfg, "use_quadrant_wrist_mem", False))
+    if "use_ego_mem" in sig.parameters or has_vkw:
+        kw["use_ego_mem"] = bool(getattr(cfg, "use_ego_mem", False))
+    if "use_rolling_ego_planner" in sig.parameters or has_vkw:
+        kw["use_rolling_ego_planner"] = bool(getattr(cfg, "use_rolling_ego_planner", False))
     if "context_offsets" in sig.parameters or has_vkw:
         kw["context_offsets"] = tuple(int(o) for o in cfg.context_offsets)
     return ds_cls(cache_dir, task, regime, **kw)
@@ -269,6 +291,9 @@ def _format_v62_diag(metrics: Dict[str, float], prefix: str = "") -> str:
         ("alpha3_wrist", ("alpha3_wrist",)),
         ("beta_cnn", ("beta_cnn",)),
         ("gamma_p", ("gamma_p",)),
+        ("ego_plan", ("ego_plan",)),
+        ("planCosN", ("ego_plan_cos_near",)),
+        ("planCosF", ("ego_plan_cos_far",)),
     )
     parts: List[str] = []
     for label, aliases in alias_map:
@@ -580,6 +605,9 @@ def prepare_batch(
         "wrist_blk7_mem",
         "quadrant_wrist_mem",
         "wrist_mem",
+        "ego_mem_q",
+        "ego_ctx_blk11",
+        "ego_fut_blk11",
         "z_mem",
         "sample_weights",
         "is_expert",
@@ -2020,6 +2048,28 @@ def main() -> None:
         mcfg=mcfg,
         device=device,
     )
+    if bool(getattr(mcfg, "use_ego_mem", False)) or bool(getattr(mcfg, "use_rolling_ego_planner", False)):
+        ego_fn = getattr(ds_mod, "precompute_ego_v63_caches", None)
+        if ego_fn is not None:
+            t_ec0 = time.perf_counter()
+            t_cdir = Path(args.cache_dir) / args.regime / args.task
+            if not (t_cdir / "meta.json").exists():
+                t_cdir = Path(args.cache_dir) / args.task
+            ego_fn(
+                t_cdir,
+                model.vis_encoder,
+                ego_gammas=tuple(float(g) for g in getattr(mcfg, "ego_mem_gammas", (0.9867, 0.9960, 0.9987))),
+                precompute_blk11_4x4=bool(getattr(mcfg, "use_rolling_ego_planner", False)),
+                target_grid=int(getattr(mcfg, "ego_plan_grid", 4)),
+                device=device,
+                batch_size=256,
+                force=False,
+            )
+            print(
+                f"[train] v6.3 ego caches ready (ego_mem={mcfg.use_ego_mem}, blk11_4x4={mcfg.use_rolling_ego_planner}) "
+                f"in {time.perf_counter() - t_ec0:.1f}s",
+                flush=True,
+            )
     ema_model = copy.deepcopy(model).eval()
     for p in ema_model.parameters():
         p.requires_grad_(False)

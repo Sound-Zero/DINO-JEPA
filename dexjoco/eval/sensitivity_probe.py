@@ -117,6 +117,7 @@ def _encode_ctx_compat(
 
     fine_wrist_t: Optional[torch.Tensor] = None
     compact_wrist_t: Optional[torch.Tensor] = None
+    ego_blk11_4x4: Optional[torch.Tensor] = None
     t_ctx = int(imgs_b.shape[1])
     if isinstance(enc, dict):
         Z_pol = enc["Z_pol"]
@@ -132,6 +133,8 @@ def _encode_ctx_compat(
         elif isinstance(enc.get("compact_wrist"), torch.Tensor):
             cw = enc["compact_wrist"]
             compact_wrist_t = cw[:, -1] if (cw.ndim >= 4 and cw.shape[1] == t_ctx) else cw
+        if isinstance(enc.get("ego_blk11_4x4"), torch.Tensor):
+            ego_blk11_4x4 = enc["ego_blk11_4x4"]
     elif isinstance(enc, tuple):
         Z_pol = enc[1]
     else:
@@ -140,6 +143,7 @@ def _encode_ctx_compat(
         "Z_pol": Z_pol,
         "fine_wrist_t": fine_wrist_t,
         "compact_wrist_t": compact_wrist_t,
+        "ego_blk11_4x4": ego_blk11_4x4,
     }
 
 
@@ -151,12 +155,16 @@ def _sample_policy_ode_compat(
     ode_steps: int,
     ode_method: str = "midpoint",
     wrist_mem_q: Optional[torch.Tensor] = None,
+    ego_mem_q: Optional[torch.Tensor] = None,
+    ego_plan_tokens: Optional[torch.Tensor] = None,
     fine_wrist_t: Optional[torch.Tensor] = None,
     compact_wrist_t: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
-    """Call deterministic policy ODE cleanly, forwarding `static_prop_t` + optional v6.2 wrist conditioning streams."""
+    """Call deterministic policy cleanly, forwarding `static_prop_t` + v6.2/v6.3 wrist & ego conditioning streams."""
     opt_v62 = {
         "wrist_mem_q": wrist_mem_q,
+        "ego_mem_q": ego_mem_q,
+        "ego_plan_tokens": ego_plan_tokens,
         "fine_wrist_t": fine_wrist_t,
         "compact_wrist_t": compact_wrist_t,
     }
@@ -201,6 +209,7 @@ def predict_deterministic_actions(
     batch_size: int = 16,
     ode_method: str = "midpoint",
     wrist_mem_q: Optional[torch.Tensor] = None,
+    ego_mem_q: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
     """Run deterministic fp32 ODE action prediction passing `(static_prop, vel_prop)` + `static_prop_t` + v6.2 wrist conditioning."""
     n = imgs_ctx.shape[0]
@@ -211,6 +220,7 @@ def predict_deterministic_actions(
         im_b = imgs_ctx[i : i + batch_size]
         p_b = proprio_ctx_2d[i : i + batch_size]
         wmq_b = wrist_mem_q[i : i + batch_size] if wrist_mem_q is not None else None
+        emq_b = ego_mem_q[i : i + batch_size] if ego_mem_q is not None else None
         static_b = p_b[:, :, :static_dim]
         vel_b = p_b[:, :, static_dim : 2 * static_dim]
 
@@ -226,6 +236,23 @@ def predict_deterministic_actions(
         )
         # Pass current-frame static_prop_t (required by DECO decoupled AdaLN!) — strictly [:static_dim], zero velocity!
         static_prop_t = static_b[:, -1]
+        ego_plan_b = None
+        if getattr(model, "ego_planner", None) is not None:
+            ego_b11_seq = enc.get("ego_blk11_4x4")
+            if ego_b11_seq is not None:
+                B_cur = ego_b11_seq.shape[0]
+                planner = model.ego_planner
+                zero_noise = torch.zeros(
+                    B_cur, planner.num_slots, planner.num_spatial, planner.vit_dim,
+                    device=ego_b11_seq.device, dtype=ego_b11_seq.dtype,
+                )
+                ego_plan_b = planner.cold_start_plan(
+                    ego_b11_seq,
+                    ego_mem_q=emq_b,
+                    static_prop_t=static_prop_t,
+                    n_steps=4,
+                    noise=zero_noise,
+                )
         A_norm = _sample_policy_ode_compat(
             model,
             Z_pol_ctx,
@@ -234,6 +261,8 @@ def predict_deterministic_actions(
             ode_steps=ode_steps,
             ode_method=ode_method,
             wrist_mem_q=wmq_b,
+            ego_mem_q=emq_b,
+            ego_plan_tokens=ego_plan_b,
             fine_wrist_t=enc.get("fine_wrist_t"),
             compact_wrist_t=enc.get("compact_wrist_t"),
         ).float()
@@ -277,6 +306,7 @@ def run_probe_on_tensors(
     a_gt: Optional[torch.Tensor] = None,
     ode_method: str = "midpoint",
     wrist_mem_q: Optional[torch.Tensor] = None,
+    ego_mem_q: Optional[torch.Tensor] = None,
 ) -> Dict[str, Any]:
     """Run baseline + causal swap probes (`EgoSens`, `WristSens`, `VisSens`, `PropSens`, `VelSens`)."""
     device = imgs_ctx.device
@@ -299,6 +329,7 @@ def run_probe_on_tensors(
         ode_steps=ode_steps,
         ode_method=ode_method,
         wrist_mem_q=wrist_mem_q,
+        ego_mem_q=ego_mem_q,
     )
 
     gt_metrics: Optional[Dict[str, float]] = None
@@ -307,9 +338,10 @@ def run_probe_on_tensors(
         gt_m["first4_mae"] = float((A_base[:, :4] - a_gt[:, :4]).abs().mean().item())
         gt_metrics = gt_m
 
-    # 1. Ego Camera Swap (view 0; wrist memory unchanged)
+    # 1. Ego Camera Swap (view 0 + ego_mem_q; wrist memory unchanged)
     imgs_ego = imgs_ctx.clone()
     imgs_ego[:, :, 0] = imgs_ctx[perm, :, 0]
+    emq_swapped = ego_mem_q[perm] if ego_mem_q is not None else None
     A_ego = predict_deterministic_actions(
         model,
         imgs_ego,
@@ -319,6 +351,7 @@ def run_probe_on_tensors(
         ode_steps=ode_steps,
         ode_method=ode_method,
         wrist_mem_q=wrist_mem_q,
+        ego_mem_q=emq_swapped,
     )
     ego_sens = _deflection_metrics(A_ego, A_base, bimanual=bimanual)
 
@@ -335,6 +368,7 @@ def run_probe_on_tensors(
         ode_steps=ode_steps,
         ode_method=ode_method,
         wrist_mem_q=wmq_swapped,
+        ego_mem_q=ego_mem_q,
     )
     wrist_sens = _deflection_metrics(A_wrist, A_base, bimanual=bimanual)
 
@@ -352,6 +386,7 @@ def run_probe_on_tensors(
             ode_steps=ode_steps,
             ode_method=ode_method,
             wrist_mem_q=wmq_wl,
+            ego_mem_q=ego_mem_q,
         )
         extra_wrist["WristLeftSens"] = _deflection_metrics(A_wl, A_base, bimanual=bimanual)
 
@@ -367,6 +402,7 @@ def run_probe_on_tensors(
             ode_steps=ode_steps,
             ode_method=ode_method,
             wrist_mem_q=wmq_wr,
+            ego_mem_q=ego_mem_q,
         )
         extra_wrist["WristRightSens"] = _deflection_metrics(A_wr, A_base, bimanual=bimanual)
 
@@ -380,6 +416,7 @@ def run_probe_on_tensors(
         ode_steps=ode_steps,
         ode_method=ode_method,
         wrist_mem_q=wmq_swapped,
+        ego_mem_q=emq_swapped,
     )
     vis_sens = _deflection_metrics(A_vis, A_base, bimanual=bimanual)
 
@@ -395,6 +432,7 @@ def run_probe_on_tensors(
         ode_steps=ode_steps,
         ode_method=ode_method,
         wrist_mem_q=wrist_mem_q,
+        ego_mem_q=ego_mem_q,
     )
     prop_sens = _deflection_metrics(A_prop, A_base, bimanual=bimanual)
 
@@ -412,6 +450,7 @@ def run_probe_on_tensors(
         ode_steps=ode_steps,
         ode_method=ode_method,
         wrist_mem_q=wrist_mem_q,
+        ego_mem_q=ego_mem_q,
     )
     vel_sens = _deflection_metrics(A_vel, A_base, bimanual=bimanual)
 
@@ -542,7 +581,11 @@ def _collect_val_buckets(
                 wrist_mem_q = torch.stack([it[mem_k] for it in chosen_items], dim=0).to(device, dtype=torch.float32)
                 break
 
-        out[b_name] = (imgs_norm, prop_2d, chosen_eps, a_gt, wrist_mem_q)
+        ego_mem_q = None
+        if "ego_mem_q" in chosen_items[0] and isinstance(chosen_items[0]["ego_mem_q"], torch.Tensor):
+            ego_mem_q = torch.stack([it["ego_mem_q"] for it in chosen_items], dim=0).to(device, dtype=torch.float32)
+
+        out[b_name] = (imgs_norm, prop_2d, chosen_eps, a_gt, wrist_mem_q, ego_mem_q)
     return out
 
 
@@ -685,6 +728,10 @@ def run_sensitivity_probe(
         ds_kw["context_offsets"] = tuple(int(o) for o in mcfg.context_offsets)
     if "use_quadrant_wrist_mem" in ds_sig.parameters or ds_has_vkw:
         ds_kw["use_quadrant_wrist_mem"] = bool(getattr(mcfg, "use_quadrant_wrist_mem", False))
+    if "use_ego_mem" in ds_sig.parameters or ds_has_vkw:
+        ds_kw["use_ego_mem"] = bool(getattr(mcfg, "use_ego_mem", False))
+    if "use_rolling_ego_planner" in ds_sig.parameters or ds_has_vkw:
+        ds_kw["use_rolling_ego_planner"] = bool(getattr(mcfg, "use_rolling_ego_planner", False))
     val_ds = ds_cls(cache_dir, task, regime, **ds_kw)
 
     bucket_data = _collect_val_buckets(
@@ -703,7 +750,7 @@ def run_sensitivity_probe(
     for b_name, _, _, _ in PROGRESS_BUCKETS:
         if b_name not in bucket_data:
             continue
-        im_b, prop_b, ep_ids, a_gt, wmq_b = bucket_data[b_name]
+        im_b, prop_b, ep_ids, a_gt, wmq_b, emq_b = bucket_data[b_name]
         bucket_results[b_name] = run_probe_on_tensors(
             model=model,
             imgs_ctx=im_b,
@@ -716,6 +763,7 @@ def run_sensitivity_probe(
             a_gt=a_gt,
             ode_method=eff_ode_method,
             wrist_mem_q=wmq_b,
+            ego_mem_q=emq_b,
         )
 
     overall = _aggregate_overall(bucket_results)

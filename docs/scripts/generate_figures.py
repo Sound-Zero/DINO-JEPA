@@ -914,7 +914,7 @@ def build_benchmark_rollouts() -> None:
     ax.plot([0.020, 0.980], [0.942, 0.942], color=INK, lw=1.4)
 
     rows_meta = [
-        (0.735, "MuJoCo 3.4 · Official", CRIMSON, "DexJoCo v1.1", "Unlock iPad /B · 46-DoF", "50.0% (#1 Overall)", ipad_frames, ipad_times, "six"),
+        (0.735, "MuJoCo 3.4 · Official", CRIMSON, "DexJoCo v1.1", "Unlock iPad /B · 46-DoF", "52.0% (#1 · v6.3)", ipad_frames, ipad_times, "six"),
         (0.505, "MuJoCo 4.2 · Visual DR", STEEL, "Adroit Pen", "In-hand reorientation · 24-DoF", "80.0% (0% Drop)", pen_frames, pen_times, "six"),
         (0.275, "MuJoCo 4.2 · Visual DR", STEEL, "Adroit Relocate", "Ball relocation · 30-DoF", "98.0% (50-seed DR)", rel_frames, rel_times, "three_pair"),
         (0.045, "Isaac Sim 4.5 · Full DR", CRIMSON, "AgileX PiPER", "Conditional 180° flip · 7-DoF", "80.0% (+30 pp MPC)", piper_frames, piper_times, "four"),
@@ -983,9 +983,274 @@ def build_benchmark_rollouts() -> None:
     print(f"Saved {out_path}")
 
 
+# ---------------------------------------------------------------------------
+# 5. DexJoCo v6.3 Rolling Ego Planner & Bimanual Canary Ablation (2800x1100)
+# ---------------------------------------------------------------------------
+def build_dexjoco_v63_ablation() -> None:
+    rf = MEDIA_DIR / "dexjoco/rand_full"
+    v63 = rf / "v63"
+
+    def _load_sr(path: Path) -> Tuple[float, float, float, float]:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        pol = d["modes"]["policy_only"]
+        mpc = d["modes"]["jepa_mpc"]
+        return (
+            float(pol["mean_sr_pct"]),
+            float(pol["std_sr_pct"]),
+            float(mpc["mean_sr_pct"]),
+            float(mpc["std_sr_pct"]),
+        )
+
+    def _load_probe(path: Path) -> Tuple[float, float, float, float]:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        ov = d["overall"]
+        ego = float(ov["EgoSens"]["overall_l2"])
+        wrist = float(ov["WristSens"]["overall_l2"])
+        vis = float(ov["VisSens"]["overall_l2"])
+        prop = float(ov["PropSens"]["overall_l2"])
+        return ego, wrist, vis / max(prop, 1e-6), float(ov["VelSens"]["max_abs"])
+
+    mw_v62 = _load_sr(rf / "bimanual_microwave_cook_v62_official_3x50.json")
+    mw_s1 = _load_sr(v63 / "bimanual_microwave_cook_v63_step1_official_3x50.json")
+    mw_v63 = _load_sr(v63 / "bimanual_microwave_cook_v63_official_3x50.json")
+
+    ha_v62 = _load_sr(rf / "bimanual_hanoi_v62_official_3x50.json")
+    ha_s1 = _load_sr(v63 / "bimanual_hanoi_v63_step1_official_3x50.json")
+    ha_v63 = _load_sr(v63 / "bimanual_hanoi_v63_official_3x50.json")
+
+    ip_v62 = _load_sr(rf / "bimanual_unlock_ipad_v62_official_3x50.json")
+    ip_v63 = _load_sr(v63 / "bimanual_unlock_ipad_v63_official_3x50.json")
+
+    p_mw_62 = _load_probe(rf / "bimanual_microwave_cook_probe.json")
+    p_mw_s1 = _load_probe(v63 / "bimanual_microwave_cook_v63_step1_probe.json")
+    p_mw_63 = _load_probe(v63 / "bimanual_microwave_cook_v63_probe.json")
+    p_ha_62 = _load_probe(rf / "bimanual_hanoi_probe.json")
+    p_ha_s1 = _load_probe(v63 / "bimanual_hanoi_v63_step1_probe.json")
+    p_ha_63 = _load_probe(v63 / "bimanual_hanoi_v63_probe.json")
+    p_ip_62 = _load_probe(rf / "bimanual_unlock_ipad_probe.json")
+    p_ip_63 = _load_probe(v63 / "bimanual_unlock_ipad_v63_probe.json")
+
+    fig = plt.figure(figsize=(14.4, 5.6), dpi=200, facecolor=WHITE)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.02, 1.38, 1.00], wspace=0.25, left=0.048, right=0.985, top=0.84, bottom=0.14)
+
+    fig.text(
+        0.048,
+        0.945,
+        "DINO-JEPA v6.3 — Rolling Ego Planner (1-NFE) & Official 3×50 Bimanual Ablation (rand_full)",
+        fontsize=13.4,
+        fontweight="bold",
+        color=INK,
+    )
+    fig.text(
+        0.985,
+        0.945,
+        "Frozen DINOv2-S/14 blk11 4×4 · Strictly Causal 2-Pass · VelSens == 0.000000",
+        fontsize=9.2,
+        color=MUTED,
+        ha="right",
+    )
+
+    # ── Panel (a): SwiftWAM-style Rolling Noise Schedule (M=7 slots, 1-NFE) ──
+    ax_a = fig.add_subplot(gs[0, 0])
+    slots = ["+4", "+8", "+16", "+32", "+64", "+128", "+192"]
+    x_s = np.arange(len(slots))
+    tau_start = np.array([0.65, 0.45, 0.30, 0.18, 0.09, 0.03, 0.00])
+    tau_end = np.array([1.00, 0.72, 0.50, 0.34, 0.20, 0.10, 0.04])
+
+    ax_a.axvspan(-0.45, 3.48, color=CRIMSON_PALE, zorder=0)
+    ax_a.axvspan(3.48, 6.45, color=STEEL_PALE, zorder=0)
+    ax_a.axvline(3.48, color=RULE, lw=1.0, ls="--", zorder=1)
+    ax_a.grid(axis="y", color=RULE, lw=0.75, zorder=0)
+
+    for xi, ts, te in zip(x_s, tau_start, tau_end):
+        ax_a.annotate(
+            "",
+            xy=(xi, te),
+            xytext=(xi, ts),
+            arrowprops=dict(arrowstyle="-|>,head_length=0.38,head_width=0.22", color=CRIMSON, lw=1.35),
+            zorder=4,
+        )
+
+    ax_a.plot(x_s, tau_start, color=INK, lw=1.9, marker="o", ms=5.2, label=r"Start $\tau_j^{\mathrm{start}}$", zorder=5)
+    ax_a.plot(x_s, tau_end, color=CRIMSON, lw=1.9, marker="s", ms=5.2, label=r"After 1-NFE $\tau_j^{\mathrm{end}}$", zorder=6)
+
+    ax_a.text(1.5, 1.075, "Dense Near Slots (4×16 KV)", fontsize=8.3, fontweight="bold", color=CRIMSON, ha="center")
+    ax_a.text(5.0, 1.075, "Sparse Far (3 KV)", fontsize=8.3, fontweight="bold", color=STEEL, ha="center")
+    ax_a.text(
+        0.50,
+        0.57,
+        "4L DiT · 16.93 M\n1-NFE = 3.05 ms\nCausal CosN: 0.972–0.980\nCausal CosF: 0.954–0.961",
+        transform=ax_a.transAxes,
+        fontsize=8.0,
+        color=INK,
+        bbox=dict(boxstyle="round,pad=0.4", facecolor=WHITE, edgecolor=RULE, lw=0.9),
+        va="top",
+        ha="left",
+        zorder=7,
+    )
+
+    ax_a.set_xticks(x_s)
+    ax_a.set_xticklabels(slots, fontsize=8.6, color=INK)
+    ax_a.set_xlim(-0.45, 6.45)
+    ax_a.set_ylim(-0.04, 1.15)
+    ax_a.set_xlabel("Slot Offset $k_j$ at 50 Hz ($M=7$, up to $+3.84$ s)", fontsize=9.0, color=TEXT, labelpad=6)
+    ax_a.set_ylabel(r"Flow Progress $\tau$", fontsize=9.2, color=TEXT)
+    ax_a.set_title("(a) Rolling Ego Planner Schedule", fontsize=10.4, fontweight="bold", color=INK, loc="left", pad=10)
+    ax_a.legend(loc="upper right", frameon=True, facecolor=WHITE, edgecolor=RULE, fontsize=8.0, bbox_to_anchor=(0.99, 0.93))
+    for sp in ("top", "right"):
+        ax_a.spines[sp].set_visible(False)
+
+    # ── Panel (b): Official 3×50 Bimanual Canary Ablation (v6.2 -> Step 1 -> v6.3) ──
+    ax_b = fig.add_subplot(gs[0, 1])
+    ax_b.grid(axis="y", color=RULE, lw=0.75, zorder=0)
+
+    # Three task blocks with clean direct bars
+    tasks_b = ["Microwave /B\n(Long-Horizon)", "Hanoi /B\n(Multi-Step Plan)", "Unlock iPad /B\n(Wrist Precision)"]
+    xc = np.array([0.0, 1.18, 2.30])
+    w = 0.145
+
+    # Plot Policy-Only & JEPA-MPC for v6.2, v6.3_step1 (where run), v6.3
+    # Task 0: Microwave /B (6 bars: 62P, 62M, S1P, S1M, 63P, 63M)
+    mw_vals = [mw_v62[0], mw_v62[2], mw_s1[0], mw_s1[2], mw_v63[0], mw_v63[2]]
+    mw_errs = [mw_v62[1], mw_v62[3], mw_s1[1], mw_s1[3], mw_v63[1], mw_v63[3]]
+    mw_cols = [SLATE_LIGHT, SLATE, STEEL_MID, STEEL, CRIMSON_MID, CRIMSON]
+    mw_offs = np.array([-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) * w
+
+    # Task 1: Hanoi /B (6 bars)
+    ha_vals = [ha_v62[0], ha_v62[2], ha_s1[0], ha_s1[2], ha_v63[0], ha_v63[2]]
+    ha_errs = [ha_v62[1], ha_v62[3], ha_s1[1], ha_s1[3], ha_v63[1], ha_v63[3]]
+
+    # Task 2: Unlock iPad /B (4 bars: 62P, 62M, 63P, 63M)
+    ip_vals = [ip_v62[0], ip_v62[2], ip_v63[0], ip_v63[2]]
+    ip_errs = [ip_v62[1], ip_v62[3], ip_v63[1], ip_v63[3]]
+    ip_cols = [SLATE_LIGHT, SLATE, CRIMSON_MID, CRIMSON]
+    ip_offs = np.array([-1.5, -0.5, 0.5, 1.5]) * w
+
+    bar_kw = dict(edgecolor=WHITE, linewidth=0.7, zorder=3)
+    err_kw = dict(ecolor=INK, elinewidth=0.9, capsize=2.0, capthick=0.9, zorder=5)
+
+    for j in range(6):
+        ax_b.bar(xc[0] + mw_offs[j], mw_vals[j], width=w * 0.92, color=mw_cols[j], yerr=mw_errs[j], error_kw=err_kw, **bar_kw)
+        ax_b.bar(xc[1] + mw_offs[j], ha_vals[j], width=w * 0.92, color=mw_cols[j], yerr=ha_errs[j], error_kw=err_kw, **bar_kw)
+    for j in range(4):
+        ax_b.bar(xc[2] + ip_offs[j], ip_vals[j], width=w * 0.92, color=ip_cols[j], yerr=ip_errs[j], error_kw=err_kw, **bar_kw)
+
+    # Direct callout labels for headline peaks (cleanly spaced, zero overlap)
+    ax_b.text(xc[0] + mw_offs[0], mw_vals[0] + mw_errs[0] + 1.0, "30.7", fontsize=7.4, color=MUTED, ha="center")
+    ax_b.text(xc[0] + mw_offs[3], mw_vals[3] + mw_errs[3] + 1.2, "47.3\n(+10.0)", fontsize=7.5, fontweight="bold", color=STEEL, ha="center")
+    ax_b.text(xc[0] + mw_offs[4] - 0.01, mw_vals[4] + mw_errs[4] + 1.2, "39.3", fontsize=7.4, fontweight="bold", color=CRIMSON_MID, ha="center")
+    ax_b.text(xc[0] + mw_offs[5] + 0.02, mw_vals[5] + mw_errs[5] + 1.2, "41.3", fontsize=7.5, fontweight="bold", color=CRIMSON, ha="center")
+
+    ax_b.text(xc[1] + mw_offs[0] - 0.02, ha_vals[0] + ha_errs[0] + 1.0, "2.7", fontsize=7.4, color=MUTED, ha="center")
+    ax_b.text(xc[1] + mw_offs[4] - 0.05, ha_vals[4] + ha_errs[4] + 1.2, "4.0", fontsize=7.4, fontweight="bold", color=CRIMSON_MID, ha="center")
+    ax_b.text(xc[1] + mw_offs[5] + 0.07, ha_vals[5] + ha_errs[5] + 1.3, "5.3\n(2.65×)", fontsize=7.5, fontweight="bold", color=CRIMSON, ha="center")
+
+    ax_b.text(xc[2] + ip_offs[0], ip_vals[0] + ip_errs[0] + 1.2, "50.0", fontsize=7.4, color=MUTED, ha="center")
+    ax_b.text(xc[2] + ip_offs[2], ip_vals[2] + ip_errs[2] + 1.2, "52.0\n(#1)", fontsize=7.6, fontweight="bold", color=CRIMSON, ha="center")
+    ax_b.text(xc[2] + ip_offs[3] + 0.01, ip_vals[3] + ip_errs[3] + 1.2, "44.7", fontsize=7.4, color=CRIMSON, ha="center")
+
+    # Subtle paper baseline reference ticks with crisp white halo
+    pill_ref = dict(facecolor=WHITE, edgecolor="none", pad=0.7, alpha=0.88)
+    ax_b.plot([xc[0] - 0.44, xc[0] + 0.44], [42.0, 42.0], color=MUTED, ls=":", lw=1.0, zorder=2)
+    ax_b.text(xc[0] - 0.44, 43.3, "GR00T 42.0%", fontsize=7.0, color=MUTED, ha="left", bbox=pill_ref, zorder=6)
+    ax_b.plot([xc[1] - 0.44, xc[1] + 0.44], [4.7, 4.7], color=MUTED, ls=":", lw=1.0, zorder=2)
+    ax_b.text(xc[1] - 0.02, 11.2, "ACT 4.7%", fontsize=7.0, color=MUTED, ha="center", bbox=pill_ref, zorder=6)
+    ax_b.annotate("", xy=(xc[1] - 0.02, 5.0), xytext=(xc[1] - 0.02, 10.2), arrowprops=dict(arrowstyle="-|>,head_length=0.25,head_width=0.16", color=MUTED, lw=0.8))
+    ax_b.plot([xc[2] - 0.34, xc[2] + 0.34], [40.0, 40.0], color=MUTED, ls=":", lw=1.0, zorder=2)
+    ax_b.text(xc[2] - 0.34, 40.8, "DECO 40.0%", fontsize=7.0, color=MUTED, ha="left", bbox=pill_ref, zorder=6)
+
+    # Custom legend
+    from matplotlib.patches import Patch
+    leg_handles = [
+        Patch(facecolor=SLATE_LIGHT, label="v6.2 Policy"),
+        Patch(facecolor=SLATE, label="v6.2 MPC"),
+        Patch(facecolor=STEEL_MID, label="v6.3 Step 1 Policy"),
+        Patch(facecolor=STEEL, label="v6.3 Step 1 MPC"),
+        Patch(facecolor=CRIMSON_MID, label="v6.3 (Step 1+2) Policy"),
+        Patch(facecolor=CRIMSON, label="v6.3 (Step 1+2) MPC"),
+    ]
+    ax_b.legend(handles=leg_handles, loc="upper center", ncol=3, frameon=True, facecolor=WHITE, edgecolor=RULE, fontsize=7.3, columnspacing=0.9, handlelength=1.1, bbox_to_anchor=(0.50, 1.00))
+
+    ax_b.set_xticks(xc)
+    ax_b.set_xticklabels(tasks_b, fontsize=8.6, fontweight="bold", color=INK)
+    ax_b.set_ylim(0, 75)
+    ax_b.set_ylabel("Official 3×50 Blind Success Rate (%)", fontsize=9.2, color=TEXT)
+    ax_b.set_title("(b) Bimanual Canary Official 3×50 Progression", fontsize=10.4, fontweight="bold", color=INK, loc="left", pad=10)
+    for sp in ("top", "right"):
+        ax_b.spines[sp].set_visible(False)
+
+    # ── Panel (c): Causal EgoSens Uplift + VelSens == 0.000000 Audit ──
+    ax_c = fig.add_subplot(gs[0, 2])
+    ax_c.grid(axis="x", color=RULE, lw=0.75, zorder=0)
+
+    y_pos = np.array([2.0, 1.0, 0.0])
+    labels_c = ["Microwave /B", "Hanoi /B", "Unlock iPad /B"]
+    e62 = [p_mw_62[0], p_ha_62[0], p_ip_62[0]]
+    e63 = [p_mw_63[0], p_ha_63[0], p_ip_63[0]]
+
+    for yi, v0, v1 in zip(y_pos, e62, e63):
+        ax_c.plot([v0, v1], [yi, yi], color=CRIMSON, lw=2.4, zorder=3)
+    ax_c.scatter(e62, y_pos, s=58, color=SLATE, edgecolor=WHITE, lw=0.9, zorder=5, label="v6.2")
+    ax_c.scatter([p_mw_s1[0], p_ha_s1[0]], [2.0, 1.0], s=58, color=STEEL, marker="D", edgecolor=WHITE, lw=0.9, zorder=5, label="v6.3 Step 1")
+    ax_c.scatter(e63, y_pos, s=68, color=CRIMSON, edgecolor=WHITE, lw=0.9, zorder=6, label="v6.3 (Step 1+2)")
+
+    # Direct numeric deltas (zero overlap with legend or compliance badge)
+    ax_c.text(p_mw_62[0] - 0.002, 2.16, f"{p_mw_62[0]:.3f}", fontsize=8.0, color=MUTED, ha="center")
+    ax_c.text(p_mw_s1[0], 1.76, f"{p_mw_s1[0]:.3f}", fontsize=8.0, color=STEEL, fontweight="bold", ha="center")
+    ax_c.text(p_mw_63[0], 2.16, f"{p_mw_63[0]:.3f} (+35%)", fontsize=8.1, color=CRIMSON, fontweight="bold", ha="center")
+
+    ax_c.text(p_ha_62[0] - 0.002, 1.16, f"{p_ha_62[0]:.3f}", fontsize=8.0, color=MUTED, ha="center")
+    ax_c.text(p_ha_63[0] + 0.001, 0.76, f"{p_ha_63[0]:.3f}", fontsize=8.0, color=CRIMSON, fontweight="bold", ha="center")
+    ax_c.text(p_ha_s1[0] + 0.002, 1.16, f"{p_ha_s1[0]:.3f} (+24%)", fontsize=8.0, color=STEEL, fontweight="bold", ha="center")
+
+    ax_c.text(p_ip_62[0] - 0.004, 0.16, f"{p_ip_62[0]:.3f}", fontsize=8.0, color=MUTED, ha="center")
+    ax_c.text(p_ip_63[0] + 0.005, 0.16, f"{p_ip_63[0]:.3f}", fontsize=8.1, color=CRIMSON, fontweight="bold", ha="center")
+    ax_c.text(
+        0.50,
+        0.045,
+        f"Unlock iPad WristSens: {p_ip_62[1]:.3f} → {p_ip_63[1]:.3f}  ·  Vis/Prop: {p_ip_62[2]:.2f}× → {p_ip_63[2]:.2f}×",
+        transform=ax_c.transAxes,
+        fontsize=7.3,
+        color=STEEL,
+        fontweight="bold",
+        ha="center",
+        va="bottom",
+    )
+
+    # Compliance badge neatly anchored in open middle-right space (zero collision)
+    ax_c.text(
+        0.97,
+        0.46,
+        "ALL v6.3 PROBES\nVelSens = 0.000000\nEXACT ZERO PASS",
+        transform=ax_c.transAxes,
+        fontsize=7.4,
+        fontweight="bold",
+        color=INK,
+        ha="right",
+        va="center",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor=STEEL_PALE, edgecolor=STEEL_MID, lw=0.9),
+    )
+
+    ax_c.set_yticks(y_pos)
+    ax_c.set_yticklabels(labels_c, fontsize=8.8, fontweight="bold", color=INK)
+    ax_c.set_xlim(0.046, 0.106)
+    ax_c.set_ylim(-0.62, 2.78)
+    ax_c.set_xlabel("Causal Global Ego Sensitivity (Action L2)", fontsize=9.0, color=TEXT, labelpad=6)
+    ax_c.set_title("(c) Causal EgoSens & Isolation Audit", fontsize=10.4, fontweight="bold", color=INK, loc="left", pad=10)
+    ax_c.legend(loc="upper center", ncol=3, frameon=True, facecolor=WHITE, edgecolor=RULE, fontsize=7.5, columnspacing=0.8, handletextpad=0.3, bbox_to_anchor=(0.50, 1.00))
+    for sp in ("top", "right"):
+        ax_c.spines[sp].set_visible(False)
+
+    out_path = FIGURES_DIR / "dexjoco_v63_ablation.png"
+    fig.savefig(out_path, dpi=200, bbox_inches="tight", pad_inches=0.08)
+    plt.close(fig)
+    print(f"Saved {out_path}")
+
+
 if __name__ == "__main__":
     build_wordmark_svg()
     build_architecture_overview()
     build_dexjoco_leaderboard()
     build_benchmark_rollouts()
+    build_dexjoco_v63_ablation()
     print("All SwiftWAM-style figures generated successfully.")

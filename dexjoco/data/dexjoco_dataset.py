@@ -372,6 +372,187 @@ def precompute_wrist_blk7_memory(
     return npy_path
 
 
+
+def precompute_ego_v63_caches(
+    cache_dir: Path | str,
+    dino_encoder: nn.Module,
+    ego_gammas: Tuple[float, ...] = (0.9867, 0.9960, 0.9987),
+    precompute_blk11_4x4: bool = False,
+    target_grid: int = 4,
+    device: Optional[torch.device] = None,
+    batch_size: int = 256,
+    force: bool = False,
+) -> Dict[str, Path]:
+    """Offline precompute v6.3 frozen DINOv2 `ego` caches in ONE pass over `ego.bin`:
+    - `ego_blk7_mem.npy`: float16 `(total_frames, 3, 4, 384)` — exact 3-scale (1.5s/5s/15s) causal ego memory (Step 1)
+    - `ego_blk11_4x4.npy`: float16 `(total_frames, 16, 384)` — exact frozen pretrained blk11 4x4 RMSNorm grids (Step 2)
+    """
+    cache_path = Path(cache_dir)
+    meta_file = cache_path / "meta.json"
+    ep_file = cache_path / "episodes.npz"
+    with open(meta_file, "r", encoding="utf-8") as f:
+        ds_meta: Dict[str, Any] = json.load(f)
+    total_frames = int(ds_meta["total_frames"])
+    gammas_tuple = tuple(float(g) for g in ego_gammas)
+    num_gammas = len(gammas_tuple)
+    g_out = int(target_grid)
+    n_sp = g_out * g_out
+
+    enc = dino_encoder
+    if not hasattr(enc, "forward_frozen_prefix") and hasattr(enc, "vis_encoder"):
+        enc = enc.vis_encoder  # type: ignore[assignment]
+    cfg_vit_dim = int(getattr(getattr(enc, "cfg", None), "vit_dim", 384))
+    dino_backbone = getattr(enc, "dino", enc)
+    n_prefix = 1 + int(getattr(dino_backbone, "num_register_tokens", 0))
+
+    mem_npy = cache_path / "ego_blk7_mem.npy"
+    mem_meta = cache_path / "ego_blk7_mem_meta.json"
+    b11_npy = cache_path / "ego_blk11_4x4.npy"
+    b11_meta = cache_path / "ego_blk11_4x4_meta.json"
+
+    need_mem = bool(force) or (not mem_npy.exists()) or (not mem_meta.exists())
+    if not need_mem:
+        try:
+            sm = json.loads(mem_meta.read_text(encoding="utf-8"))
+            sg = [float(x) for x in sm.get("gammas", [])]
+            ok = (
+                len(sg) == num_gammas
+                and all(abs(a - b) <= 1e-6 for a, b in zip(sg, gammas_tuple))
+                and int(sm.get("num_frames", -1)) == total_frames
+            )
+            if ok:
+                mm = np.load(str(mem_npy), mmap_mode="r")
+                try:
+                    ok = mm.shape == (total_frames, num_gammas, 4, int(sm.get("vit_dim", cfg_vit_dim))) and mm.dtype == np.float16
+                finally:
+                    _close_memmap(mm)
+                    del mm
+            need_mem = not ok
+        except Exception:
+            need_mem = True
+
+    need_b11 = False
+    if precompute_blk11_4x4:
+        need_b11 = bool(force) or (not b11_npy.exists()) or (not b11_meta.exists())
+        if not need_b11:
+            try:
+                sb = json.loads(b11_meta.read_text(encoding="utf-8"))
+                ok = int(sb.get("num_frames", -1)) == total_frames and int(sb.get("grid_size", -1)) == g_out
+                if ok:
+                    mm = np.load(str(b11_npy), mmap_mode="r")
+                    try:
+                        ok = mm.shape == (total_frames, n_sp, int(sb.get("vit_dim", cfg_vit_dim))) and mm.dtype == np.float16
+                    finally:
+                        _close_memmap(mm)
+                        del mm
+                need_b11 = not ok
+            except Exception:
+                need_b11 = True
+
+    out_paths: Dict[str, Path] = {"ego_blk7_mem": mem_npy}
+    if precompute_blk11_4x4:
+        out_paths["ego_blk11_4x4"] = b11_npy
+    if (not need_mem) and (not need_b11):
+        return out_paths
+
+    ep_npz = np.load(ep_file, allow_pickle=False)
+    ep_starts = ep_npz["ep_starts"].astype(np.int64)
+    ep_lengths = ep_npz["ep_lengths"].astype(np.int64)
+
+    if device is None:
+        try:
+            run_device = next(enc.parameters()).device
+        except StopIteration:
+            run_device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    else:
+        run_device = torch.device(device)
+
+    use_amp = run_device.type == "cuda"
+    bs = max(1, int(batch_size))
+    g_arr = np.asarray(gammas_tuple, dtype=np.float64).reshape(num_gammas, 1, 1)
+    om_g_arr = 1.0 - g_arr
+
+    q_ego: Optional[np.ndarray] = None
+    b11_out: Optional[np.ndarray] = None
+    vit_dim_actual = cfg_vit_dim
+
+    was_training = bool(enc.training)
+    enc.eval()
+    store = JpegFrameStore(cache_path / "ego.bin", cache_path / "ego.idx.npy", cache_in_ram=False)
+    try:
+        if store.num_frames != total_frames:
+            raise ValueError(f"Frame count mismatch for ego: store={store.num_frames}, meta={total_frames}")
+        for start in range(0, total_frames, bs):
+            end = min(total_frames, start + bs)
+            imgs_uint8 = torch.stack([store.decode_chw(i) for i in range(start, end)], dim=0)
+            imgs_uint8 = imgs_uint8.to(run_device, non_blocking=use_amp)
+            with torch.no_grad(), torch.amp.autocast(
+                device_type=run_device.type,
+                dtype=(torch.bfloat16 if use_amp else torch.float32),
+                enabled=use_amp,
+            ):
+                prefix_out = enc.forward_frozen_prefix(imgs_uint8)
+                tokens_blk7 = prefix_out[0] if isinstance(prefix_out, (tuple, list)) else prefix_out
+                if need_mem:
+                    q_batch = pool_wrist_blk7_quadrants(tokens_blk7, n_prefix=n_prefix)  # (B, 4, C) fp32
+                if need_b11:
+                    b11_batch = enc.forward_frozen_ego_blk11_4x4(tokens_blk7, target_grid=g_out)  # (B, 16, C) fp32
+
+            if need_mem:
+                q_np = q_batch.detach().cpu().numpy()
+                if q_ego is None:
+                    vit_dim_actual = int(q_np.shape[-1])
+                    q_ego = np.empty((total_frames, 4, vit_dim_actual), dtype=np.float32)
+                q_ego[start:end] = q_np
+            if need_b11:
+                b11_np = b11_batch.detach().cpu().numpy()
+                if b11_out is None:
+                    vit_dim_actual = int(b11_np.shape[-1])
+                    b11_out = np.empty((total_frames, n_sp, vit_dim_actual), dtype=np.float16)
+                b11_out[start:end] = b11_np.astype(np.float16)
+    finally:
+        store.close()
+        enc.train(was_training)
+
+    if need_mem and q_ego is not None:
+        mem_out = np.zeros((total_frames, num_gammas, 4, vit_dim_actual), dtype=np.float16)
+        for ei in range(len(ep_starts)):
+            s = int(ep_starts[ei])
+            L = int(ep_lengths[ei])
+            if L <= 0:
+                continue
+            q0 = q_ego[s].astype(np.float64, copy=False)
+            ema = np.broadcast_to(q0[None, :, :], (num_gammas, 4, vit_dim_actual)).copy()
+            mem_out[s] = ema.astype(np.float16)
+            for t_rel in range(1, L):
+                ema *= g_arr
+                ema += om_g_arr * q_ego[s + t_rel][None, :, :]
+                mem_out[s + t_rel] = ema.astype(np.float16)
+        tmp_mem = cache_path / "ego_blk7_mem.tmp.npy"
+        np.save(str(tmp_mem), mem_out)
+        tmp_mem.replace(mem_npy)
+        mem_meta.write_text(
+            json.dumps(
+                {"gammas": list(gammas_tuple), "num_frames": total_frames, "vit_dim": vit_dim_actual, "dtype": "float16"},
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    if need_b11 and b11_out is not None:
+        tmp_b11 = cache_path / "ego_blk11_4x4.tmp.npy"
+        np.save(str(tmp_b11), b11_out)
+        tmp_b11.replace(b11_npy)
+        b11_meta.write_text(
+            json.dumps(
+                {"grid_size": g_out, "num_frames": total_frames, "vit_dim": vit_dim_actual, "dtype": "float16"},
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    return out_paths
+
+
 class DexJoCoMultiHorizonDataset(Dataset):
     """RAM-cached multi-horizon dataset for DexJoCo v1.1 DINO-JEPA v6.2 (100% v6.1 backward-compatible)."""
 
@@ -392,6 +573,8 @@ class DexJoCoMultiHorizonDataset(Dataset):
         aug_seed: Optional[int] = None,
         context_offsets: Optional[Sequence[int]] = None,
         use_quadrant_wrist_mem: Optional[bool] = None,
+        use_ego_mem: Optional[bool] = None,
+        use_rolling_ego_planner: Optional[bool] = None,
     ) -> None:
         super().__init__()
         self.task = str(task)
@@ -487,6 +670,26 @@ class DexJoCoMultiHorizonDataset(Dataset):
         self._wrist_mem_mmap: Optional[np.ndarray] = None
         self.reload_wrist_memory()
 
+        # v6.3 Step 1 & Step 2: optional zero-RAM mmaps for 3-scale ego memory & frozen blk11 4x4 ego grids
+        self.use_ego_mem: bool = (
+            bool(getattr(self.cfg, "use_ego_mem", False)) if use_ego_mem is None else bool(use_ego_mem)
+        )
+        self.use_rolling_ego_planner: bool = (
+            bool(getattr(self.cfg, "use_rolling_ego_planner", False))
+            if use_rolling_ego_planner is None
+            else bool(use_rolling_ego_planner)
+        )
+        self.ego_plan_horizons: Tuple[int, ...] = tuple(
+            int(h) for h in getattr(self.cfg, "ego_plan_near_horizons", (4, 8, 16, 32))
+        ) + tuple(
+            int(h) for h in getattr(self.cfg, "ego_plan_far_horizons", (64, 128, 192))
+        )
+        self._ego_mem_path: Optional[Path] = None
+        self._ego_mem_mmap: Optional[np.ndarray] = None
+        self._ego_b11_path: Optional[Path] = None
+        self._ego_b11_mmap: Optional[np.ndarray] = None
+        self.reload_ego_v63_caches()
+
         # Build `(ep_idx, t_idx)` sample table strictly within requested split
         split_code = 0 if self.split == "train" else (1 if self.split == "val" else -1)
         samples: List[Tuple[int, int]] = []
@@ -531,21 +734,63 @@ class DexJoCoMultiHorizonDataset(Dataset):
         self._wrist_mem_mmap = mm
         return True
 
+    def reload_ego_v63_caches(self) -> None:
+        _close_memmap(self._ego_mem_mmap)
+        _close_memmap(self._ego_b11_mmap)
+        self._ego_mem_mmap = None
+        self._ego_mem_path = None
+        self._ego_b11_mmap = None
+        self._ego_b11_path = None
+        if self.use_ego_mem:
+            p_mem = self.task_cache_dir / "ego_blk7_mem.npy"
+            if p_mem.exists():
+                mm = np.load(str(p_mem), mmap_mode="r")
+                exp_s = len(getattr(self.cfg, "ego_mem_gammas", (0.9867, 0.9960, 0.9987)))
+                exp = (int(len(self.raw_state)), exp_s, 4, int(self.cfg.vit_dim))
+                if mm.shape != exp:
+                    sh = mm.shape
+                    _close_memmap(mm)
+                    raise ValueError(f"ego_blk7_mem.npy shape mismatch: got {sh}, expected {exp}")
+                self._ego_mem_path = p_mem
+                self._ego_mem_mmap = mm
+        if self.use_rolling_ego_planner:
+            p_b11 = self.task_cache_dir / "ego_blk11_4x4.npy"
+            if p_b11.exists():
+                mm = np.load(str(p_b11), mmap_mode="r")
+                g_out = int(getattr(self.cfg, "ego_plan_grid", 4))
+                exp = (int(len(self.raw_state)), g_out * g_out, int(self.cfg.vit_dim))
+                if mm.shape != exp:
+                    sh = mm.shape
+                    _close_memmap(mm)
+                    raise ValueError(f"ego_blk11_4x4.npy shape mismatch: got {sh}, expected {exp}")
+                self._ego_b11_path = p_b11
+                self._ego_b11_mmap = mm
+
     def __getstate__(self) -> Dict[str, Any]:
         state = self.__dict__.copy()
         state["_wrist_mem_mmap"] = None
+        state["_ego_mem_mmap"] = None
+        state["_ego_b11_mmap"] = None
         return state
 
     def __setstate__(self, state: Dict[str, Any]) -> None:
         self.__dict__.update(state)
         if self._wrist_mem_path is not None and self._wrist_mem_path.exists():
             self._wrist_mem_mmap = np.load(str(self._wrist_mem_path), mmap_mode="r")
+        if self._ego_mem_path is not None and self._ego_mem_path.exists():
+            self._ego_mem_mmap = np.load(str(self._ego_mem_path), mmap_mode="r")
+        if self._ego_b11_path is not None and self._ego_b11_path.exists():
+            self._ego_b11_mmap = np.load(str(self._ego_b11_path), mmap_mode="r")
 
     def _ensure_open(self) -> None:
         for st in self._store_list:
             st._ensure_open()
         if self._wrist_mem_mmap is None and self._wrist_mem_path is not None and self._wrist_mem_path.exists():
             self._wrist_mem_mmap = np.load(str(self._wrist_mem_path), mmap_mode="r")
+        if self._ego_mem_mmap is None and self._ego_mem_path is not None and self._ego_mem_path.exists():
+            self._ego_mem_mmap = np.load(str(self._ego_mem_path), mmap_mode="r")
+        if self._ego_b11_mmap is None and self._ego_b11_path is not None and self._ego_b11_path.exists():
+            self._ego_b11_mmap = np.load(str(self._ego_b11_path), mmap_mode="r")
 
     def decode_views(self, global_frame_idx: int) -> torch.Tensor:
         """Decode all allowed views at a single global frame -> uint8 `(V, 3, 224, 224)`."""
@@ -702,6 +947,14 @@ class DexJoCoMultiHorizonDataset(Dataset):
         }
         if self._wrist_mem_mmap is not None:
             item["wrist_mem_q"] = torch.from_numpy(np.array(self._wrist_mem_mmap[t_abs], dtype=np.float32))
+        if self._ego_mem_mmap is not None:
+            item["ego_mem_q"] = torch.from_numpy(np.array(self._ego_mem_mmap[t_abs], dtype=np.float32))
+        if self._ego_b11_mmap is not None:
+            ctx_len_e = len(self.context_offsets)
+            ego_ctx_idx = win_global[:ctx_len_e]
+            ego_fut_idx = [s + min(last_lt, max(0, lt + off)) for off in self.ego_plan_horizons]
+            item["ego_ctx_blk11"] = torch.from_numpy(np.array(self._ego_b11_mmap[ego_ctx_idx], dtype=np.float32))
+            item["ego_fut_blk11"] = torch.from_numpy(np.array(self._ego_b11_mmap[ego_fut_idx], dtype=np.float32))
         return item
 
     def close(self) -> None:
@@ -709,6 +962,10 @@ class DexJoCoMultiHorizonDataset(Dataset):
             st.close()
         _close_memmap(self._wrist_mem_mmap)
         self._wrist_mem_mmap = None
+        _close_memmap(self._ego_mem_mmap)
+        self._ego_mem_mmap = None
+        _close_memmap(self._ego_b11_mmap)
+        self._ego_b11_mmap = None
 
 
 DexJoCoDataset = DexJoCoMultiHorizonDataset

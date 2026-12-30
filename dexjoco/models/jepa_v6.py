@@ -284,6 +284,41 @@ class DINOv2LoRAEncoder(nn.Module):
                     tokens = self.dino.blocks[b_idx](tokens)
         return tokens.detach()
 
+    def extract_ego_quadrants(self, tokens_blk7_ego: torch.Tensor) -> torch.Tensor:
+        """Compute canonical parameter-free 2x2-quadrant RMSNorm features from frozen `blk7` ego tokens -> `(..., 4, 384)`."""
+        return self.extract_wrist_quadrants(tokens_blk7_ego)
+
+    @torch.no_grad()
+    def forward_frozen_ego_blk11_4x4(
+        self,
+        tokens_blk7_ego: torch.Tensor,
+        target_grid: int = 4,
+    ) -> torch.Tensor:
+        """Run strictly frozen pretrained DINOv2 blocks `8..11 + norm` (ZERO LoRA deltas!) -> `(..., G*G, 384)` fp32."""
+        from models.rolling_ego_planner import pool_ego_blk11_grid
+        from models.transformer_blocks import LoRALinear
+
+        lead = tokens_blk7_ego.shape[:-2]
+        L_tok, C = tokens_blk7_ego.shape[-2], tokens_blk7_ego.shape[-1]
+        x = tokens_blk7_ego.reshape(-1, L_tok, C)
+        n_prefix = 1 + int(getattr(self.dino, "num_register_tokens", 0))
+        start_blk = self.lora_start_block
+
+        lora_mods = [m for m in self.dino.modules() if isinstance(m, LoRALinear)]
+        prev_flags = [m.bypass_lora for m in lora_mods]
+        for m in lora_mods:
+            m.bypass_lora = True
+        try:
+            for b_idx in range(start_blk, len(self.dino.blocks)):
+                x = self.dino.blocks[b_idx](x)
+            x = self.dino.norm(x)
+        finally:
+            for m, flg in zip(lora_mods, prev_flags):
+                m.bypass_lora = flg
+
+        out = pool_ego_blk11_grid(x, n_prefix=n_prefix, target_grid=target_grid)
+        return out.reshape(*lead, int(target_grid) * int(target_grid), C)
+
     def extract_wrist_quadrants(self, tokens_blk7_wrist: torch.Tensor) -> torch.Tensor:
         """Compute canonical parameter-free 2x2-quadrant RMSNorm features from frozen `blk7` wrist tokens.
 
@@ -1179,6 +1214,16 @@ class CoordiPiFlowPolicyDiT(nn.Module):
         self.use_mmdit_lite = bool(getattr(cfg, "use_mmdit_lite", False))
         self.mmdit_start_layer = int(getattr(cfg, "mmdit_start_layer", 3))
         self.use_norm_balanced_adaln = bool(getattr(cfg, "use_norm_balanced_adaln", False))
+        # v6.3 Step 1 & Step 2 toggles (default False for 100% v6.2 backward-compatibility!)
+        self.use_ego_mem = bool(getattr(cfg, "use_ego_mem", False))
+        self.ego_mem_noise_std = float(getattr(cfg, "ego_mem_noise_std", 0.05))
+        self.ego_mem_drop_prob = float(getattr(cfg, "ego_mem_drop_prob", 0.10))
+        self.use_rolling_ego_planner = bool(getattr(cfg, "use_rolling_ego_planner", False))
+        self.ego_plan_drop_prob = float(getattr(cfg, "ego_plan_drop_prob", 0.15))
+        self.ego_plan_num_near = len(getattr(cfg, "ego_plan_near_horizons", (4, 8, 16, 32)))
+        self.ego_plan_num_far = len(getattr(cfg, "ego_plan_far_horizons", (64, 128, 192)))
+        self.ego_plan_grid = int(getattr(cfg, "ego_plan_grid", 4))
+        self.ego_plan_spatial = self.ego_plan_grid * self.ego_plan_grid
 
         D_lat = int(cfg.latent_dim)      # 256
         D_pol = int(cfg.policy_dim)      # 384
@@ -1246,6 +1291,41 @@ class CoordiPiFlowPolicyDiT(nn.Module):
             )
             self.quad_mem_scale_embed = nn.Parameter(torch.randn(1, 3, D_pol) * 0.02)
             self.mask_quad_mem_token = nn.Parameter(torch.randn(1, 3, D_pol) * 0.02)
+
+        # v6.3 Step 1: 3-scale slow-decay causal ego quadrant memory KV tokens (1.5s / 5s / 15s)
+        if self.use_ego_mem:
+            self.ego_mem_proj = nn.Sequential(
+                nn.Linear(4 * vit_dim, D_pol),
+                RMSNorm(D_pol),
+                nn.SiLU(),
+                nn.Linear(D_pol, D_pol),
+                RMSNorm(D_pol),
+            )
+            self.ego_mem_scale_embed = nn.Parameter(torch.randn(1, 3, D_pol) * 0.02)
+            self.mask_ego_mem_token = nn.Parameter(torch.randn(1, 3, D_pol) * 0.02)
+
+        # v6.3 Step 2: Plan-Conditioned Wrist Flow-IDM (4x16 near-plan spatial tokens + 3 far-goal tokens -> KV!)
+        if self.use_rolling_ego_planner:
+            self.ego_plan_near_proj = nn.Sequential(
+                nn.Linear(vit_dim, D_pol),
+                RMSNorm(D_pol),
+                nn.SiLU(),
+                nn.Linear(D_pol, D_pol),
+                RMSNorm(D_pol),
+            )
+            self.ego_plan_near_slot_embed = nn.Parameter(torch.randn(1, self.ego_plan_num_near, 1, D_pol) * 0.02)
+            self.ego_plan_near_spatial_embed = nn.Parameter(torch.randn(1, 1, self.ego_plan_spatial, D_pol) * 0.02)
+            if self.ego_plan_num_far > 0:
+                self.ego_plan_far_proj = nn.Sequential(
+                    nn.Linear(vit_dim, D_pol),
+                    RMSNorm(D_pol),
+                    nn.SiLU(),
+                    nn.Linear(D_pol, D_pol),
+                    RMSNorm(D_pol),
+                )
+                self.ego_plan_far_slot_embed = nn.Parameter(torch.randn(1, self.ego_plan_num_far, D_pol) * 0.02)
+            n_plan_kv = self.ego_plan_num_near * self.ego_plan_spatial + self.ego_plan_num_far
+            self.mask_ego_plan_token = nn.Parameter(torch.randn(1, n_plan_kv, D_pol) * 0.02)
 
         # v6.2: Learned [NULL_VIS] token for True Visual-CFG (only created when v6.2 vis_drop/CFG enabled!)
         self.has_null_vis_token = bool(
@@ -1404,6 +1484,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
         *,
         fine_wrist_grid_t: Optional[torch.Tensor] = None,
         wrist_mem_q: Optional[torch.Tensor] = None,
+        ego_mem_q: Optional[torch.Tensor] = None,
+        ego_plan_tokens: Optional[torch.Tensor] = None,
         prop_drop_mask: Optional[torch.Tensor] = None,
         vis_drop_mask: Optional[torch.Tensor] = None,
         return_compact_wrist: bool = False,
@@ -1497,6 +1579,51 @@ class CoordiPiFlowPolicyDiT(nn.Module):
                 q_toks = mask_q
             kv_parts.append(q_toks)
 
+        # 4b. v6.3 Step 1: 3-scale slow-decay causal ego memory KV tokens (1.5s / 5s / 15s)
+        if self.use_ego_mem:
+            mask_e = self.mask_ego_mem_token.to(dtype).expand(B, -1, -1)
+            if ego_mem_q is not None:
+                em = ego_mem_q.to(device=device, dtype=dtype).reshape(B, 3, -1)
+                if self.training and self.ego_mem_noise_std > 0.0:
+                    em = em + torch.randn_like(em) * self.ego_mem_noise_std
+                e_toks = self.ego_mem_proj(em) + self.ego_mem_scale_embed.to(dtype)
+                e_drop = torch.zeros(B, device=device, dtype=torch.bool)
+                if self.training and self.ego_mem_drop_prob > 0.0:
+                    e_drop = torch.rand(B, device=device) < self.ego_mem_drop_prob
+                if vdrop_b is not None:
+                    e_drop = e_drop | vdrop_b
+                e_toks = torch.where(e_drop.view(B, 1, 1), mask_e, e_toks)
+            else:
+                e_toks = mask_e
+            kv_parts.append(e_toks)
+
+        # 4c. v6.3 Step 2: Rolling Ego Planner visual plan tokens (4x16 near + 3 far -> KV!)
+        if self.use_rolling_ego_planner:
+            mask_p = self.mask_ego_plan_token.to(dtype).expand(B, -1, -1)
+            if ego_plan_tokens is not None:
+                ep = ego_plan_tokens.to(device=device, dtype=dtype)  # (B, M, 16, 384)
+                near_ep = ep[:, : self.ego_plan_num_near]
+                near_toks = (
+                    self.ego_plan_near_proj(near_ep)
+                    + self.ego_plan_near_slot_embed.to(dtype)
+                    + self.ego_plan_near_spatial_embed.to(dtype)
+                ).reshape(B, self.ego_plan_num_near * self.ego_plan_spatial, -1)
+                if self.ego_plan_num_far > 0 and ep.shape[1] > self.ego_plan_num_near:
+                    far_mean = ep[:, self.ego_plan_num_near : self.ego_plan_num_near + self.ego_plan_num_far].mean(dim=2)
+                    far_toks = self.ego_plan_far_proj(far_mean) + self.ego_plan_far_slot_embed.to(dtype)
+                    p_toks = torch.cat([near_toks, far_toks], dim=1)
+                else:
+                    p_toks = near_toks
+                p_drop = torch.zeros(B, device=device, dtype=torch.bool)
+                if self.training and self.ego_plan_drop_prob > 0.0:
+                    p_drop = torch.rand(B, device=device) < self.ego_plan_drop_prob
+                if vdrop_b is not None:
+                    p_drop = p_drop | vdrop_b
+                p_toks = torch.where(p_drop.view(B, 1, 1), mask_p, p_toks)
+            else:
+                p_toks = mask_p
+            kv_parts.append(p_toks)
+
         ctx = torch.cat(kv_parts, dim=1) if len(kv_parts) > 1 else kv_parts[0]
 
         # 5. Compact current-frame wrist tokens for top 3 MMDiT-Lite layers
@@ -1558,6 +1685,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
         *,
         fine_wrist_grid_t: Optional[torch.Tensor] = None,
         wrist_mem_q: Optional[torch.Tensor] = None,
+        ego_mem_q: Optional[torch.Tensor] = None,
+        ego_plan_tokens: Optional[torch.Tensor] = None,
         visual_cfg_scale: float = 1.0,
         proprio_attenuate_alpha: float = 0.0,
         return_compact_wrist: bool = False,
@@ -1575,6 +1704,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
             zm_2 = torch.cat([z_mem, z_mem], dim=0) if z_mem is not None else None
             fw_2 = torch.cat([fine_wrist_grid_t, fine_wrist_grid_t], dim=0) if fine_wrist_grid_t is not None else None
             qm_2 = torch.cat([wrist_mem_q, wrist_mem_q], dim=0) if wrist_mem_q is not None else None
+            em_2 = torch.cat([ego_mem_q, ego_mem_q], dim=0) if ego_mem_q is not None else None
+            ep_2 = torch.cat([ego_plan_tokens, ego_plan_tokens], dim=0) if ego_plan_tokens is not None else None
             vdrop = torch.cat(
                 [torch.zeros(B, device=device, dtype=torch.bool), torch.ones(B, device=device, dtype=torch.bool)],
                 dim=0,
@@ -1585,6 +1716,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
                 z_mem=zm_2,
                 fine_wrist_grid_t=fw_2,
                 wrist_mem_q=qm_2,
+                ego_mem_q=em_2,
+                ego_plan_tokens=ep_2,
                 vis_drop_mask=vdrop,
                 return_compact_wrist=True,
             )
@@ -1595,6 +1728,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
                 z_mem=z_mem,
                 fine_wrist_grid_t=fine_wrist_grid_t,
                 wrist_mem_q=wrist_mem_q,
+                ego_mem_q=ego_mem_q,
+                ego_plan_tokens=ego_plan_tokens,
                 return_compact_wrist=True,
             )
             p_zero = torch.zeros(B, self.static_dim, device=device, dtype=Z_pol_ctx.dtype)
@@ -1604,6 +1739,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
                 z_mem=z_mem,
                 fine_wrist_grid_t=fine_wrist_grid_t,
                 wrist_mem_q=wrist_mem_q,
+                ego_mem_q=ego_mem_q,
+                ego_plan_tokens=ego_plan_tokens,
                 return_compact_wrist=True,
             )
             global_cond = torch.cat([global_cond_full, global_cond_noprop], dim=0)
@@ -1614,6 +1751,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
                 z_mem=z_mem,
                 fine_wrist_grid_t=fine_wrist_grid_t,
                 wrist_mem_q=wrist_mem_q,
+                ego_mem_q=ego_mem_q,
+                ego_plan_tokens=ego_plan_tokens,
                 return_compact_wrist=True,
             )
 
@@ -1862,6 +2001,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
         *,
         fine_wrist_grid_t: Optional[torch.Tensor] = None,
         wrist_mem_q: Optional[torch.Tensor] = None,
+        ego_mem_q: Optional[torch.Tensor] = None,
+        ego_plan_tokens: Optional[torch.Tensor] = None,
         prop_drop_mask: Optional[torch.Tensor] = None,
         vis_drop_mask: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
@@ -1871,6 +2012,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
             z_mem=z_mem,
             fine_wrist_grid_t=fine_wrist_grid_t,
             wrist_mem_q=wrist_mem_q,
+            ego_mem_q=ego_mem_q,
+            ego_plan_tokens=ego_plan_tokens,
             prop_drop_mask=prop_drop_mask,
             vis_drop_mask=vis_drop_mask,
             return_compact_wrist=True,
@@ -1901,10 +2044,12 @@ class CoordiPiFlowPolicyDiT(nn.Module):
         *,
         fine_wrist_grid_t: Optional[torch.Tensor] = None,
         wrist_mem_q: Optional[torch.Tensor] = None,
+        ego_mem_q: Optional[torch.Tensor] = None,
+        ego_plan_tokens: Optional[torch.Tensor] = None,
         visual_cfg_scale: float = 1.0,
         proprio_attenuate_alpha: float = 0.0,
     ) -> torch.Tensor:
-        """Integrate flow ODE from `tau=0 -> 1` returning action chunk `(B, 32, 25/50)`."""
+        """Integrate flow from `tau=0 -> 1` returning action chunk `(B, 32, 25/50)`."""
         if eps is None and static_prop_t is not None and static_prop_t.ndim == 3 and static_prop_t.shape[1] == self.chunk_len:
             eps = static_prop_t
             static_prop_t = None
@@ -1919,6 +2064,8 @@ class CoordiPiFlowPolicyDiT(nn.Module):
             z_mem=z_mem,
             fine_wrist_grid_t=fine_wrist_grid_t,
             wrist_mem_q=wrist_mem_q,
+            ego_mem_q=ego_mem_q,
+            ego_plan_tokens=ego_plan_tokens,
             visual_cfg_scale=visual_cfg_scale,
             proprio_attenuate_alpha=proprio_attenuate_alpha,
             return_compact_wrist=True,
@@ -2161,6 +2308,12 @@ class DexJoCoDINOJEPA(nn.Module):
         self.predictor = TokenizedActionJEPAPredictor(self.cfg)
         self.policy_dit = CoordiPiFlowPolicyDiT(self.cfg)
         self.heads = PureVisualCriticSuite(self.cfg)
+        if bool(getattr(self.cfg, "use_rolling_ego_planner", False)):
+            from models.rolling_ego_planner import RollingEgoPlanner
+
+            self.ego_planner: Optional[nn.Module] = RollingEgoPlanner(self.cfg)
+        else:
+            self.ego_planner = None
 
         self.register_buffer("wrist_goal_bank", torch.zeros(self.goal_bank_size, self.latent_dim, dtype=torch.float32))
         self.register_buffer("wrist_goal_count", torch.tensor(0, dtype=torch.long))
@@ -2486,6 +2639,11 @@ class DexJoCoDINOJEPA(nn.Module):
             assert p7 is not None
             out["prefix_blk7"] = p7
             out["wrist_quadrants"] = self.extract_wrist_quadrants_from_prefix(p7)
+            out["ego_quadrants"] = self.vis_encoder.extract_ego_quadrants(p7[:, 0])
+            if self.ego_planner is not None:
+                out["ego_blk11_4x4"] = self.vis_encoder.forward_frozen_ego_blk11_4x4(
+                    p7[:, 0], target_grid=int(getattr(self.cfg, "ego_plan_grid", 4))
+                )
         return out
 
     def encode_sequence(
@@ -2516,7 +2674,12 @@ class DexJoCoDINOJEPA(nn.Module):
         else:
             flat_drop = None
 
-        need_aux = bool(getattr(self.cfg, "use_fine_wrist_kv", False) or getattr(self.cfg, "use_quadrant_wrist_mem", False))
+        need_aux = bool(
+            getattr(self.cfg, "use_fine_wrist_kv", False)
+            or getattr(self.cfg, "use_quadrant_wrist_mem", False)
+            or getattr(self.cfg, "use_ego_mem", False)
+            or getattr(self.cfg, "use_rolling_ego_planner", False)
+        )
         out_flat = self.encode_frame(
             imgs.reshape(B * T, V, C, H, W),
             prop_static.reshape(B * T, self.cfg.static_dim),
@@ -2537,6 +2700,9 @@ class DexJoCoDINOJEPA(nn.Module):
             z_pol._dexjoco_z_mem = (z_vis_m * w).sum(dim=1).detach()
             z_pol._dexjoco_fine_wrist_t = (
                 out_seq["fine_wrist_grid"][:, ctx_t - 1].detach() if "fine_wrist_grid" in out_seq else None
+            )
+            z_pol._dexjoco_ego_ctx_blk11 = (
+                out_seq["ego_blk11_4x4"][:, :ctx_t].detach() if "ego_blk11_4x4" in out_seq else None
             )
 
         if return_dict:
@@ -2598,6 +2764,8 @@ class DexJoCoDINOJEPA(nn.Module):
         *,
         fine_wrist_grid_t: Optional[torch.Tensor] = None,
         wrist_mem_q: Optional[torch.Tensor] = None,
+        ego_mem_q: Optional[torch.Tensor] = None,
+        ego_plan_tokens: Optional[torch.Tensor] = None,
         visual_cfg_scale: float = 1.0,
         proprio_attenuate_alpha: float = 0.0,
     ) -> torch.Tensor:
@@ -2615,6 +2783,24 @@ class DexJoCoDINOJEPA(nn.Module):
                 z_mem = getattr(Z_pol_ctx, "_dexjoco_z_mem", None)
             if fine_wrist_grid_t is None:
                 fine_wrist_grid_t = getattr(Z_pol_ctx, "_dexjoco_fine_wrist_t", None)
+            if ego_plan_tokens is None and self.ego_planner is not None:
+                ego_ctx_b11 = getattr(Z_pol_ctx, "_dexjoco_ego_ctx_blk11", None)
+                if ego_ctx_b11 is not None:
+                    z0 = torch.zeros(
+                        B,
+                        self.ego_planner.num_slots,
+                        self.ego_planner.num_spatial,
+                        self.ego_planner.vit_dim,
+                        device=Z_pol_ctx.device,
+                        dtype=Z_pol_ctx.dtype,
+                    )
+                    ego_plan_tokens = self.ego_planner.cold_start_plan(
+                        ego_ctx_b11.to(dtype=Z_pol_ctx.dtype),
+                        ego_mem_q=ego_mem_q,
+                        static_prop_t=prop_in,
+                        n_steps=4,
+                        noise=z0,
+                    )
 
         return self.policy_dit.sample_ode(
             Z_pol_ctx,
@@ -2626,6 +2812,8 @@ class DexJoCoDINOJEPA(nn.Module):
             time_shift_mu=time_shift_mu,
             fine_wrist_grid_t=fine_wrist_grid_t,
             wrist_mem_q=wrist_mem_q,
+            ego_mem_q=ego_mem_q,
+            ego_plan_tokens=ego_plan_tokens,
             visual_cfg_scale=visual_cfg_scale,
             proprio_attenuate_alpha=proprio_attenuate_alpha,
         )
@@ -2642,6 +2830,8 @@ class DexJoCoDINOJEPA(nn.Module):
         *,
         fine_wrist_grid_t: Optional[torch.Tensor] = None,
         wrist_mem_q: Optional[torch.Tensor] = None,
+        ego_mem_q: Optional[torch.Tensor] = None,
+        ego_plan_tokens: Optional[torch.Tensor] = None,
         visual_cfg_scale: float = 1.0,
         proprio_attenuate_alpha: float = 0.0,
     ) -> torch.Tensor:
@@ -2655,6 +2845,8 @@ class DexJoCoDINOJEPA(nn.Module):
             time_shift_mu=time_shift_mu,
             fine_wrist_grid_t=fine_wrist_grid_t,
             wrist_mem_q=wrist_mem_q,
+            ego_mem_q=ego_mem_q,
+            ego_plan_tokens=ego_plan_tokens,
             visual_cfg_scale=visual_cfg_scale,
             proprio_attenuate_alpha=proprio_attenuate_alpha,
         )
@@ -2668,6 +2860,7 @@ class DexJoCoDINOJEPA(nn.Module):
             "projector": sum(p.numel() for p in self.projector.parameters()),
             "predictor": sum(p.numel() for p in self.predictor.parameters()),
             "policy_dit": sum(p.numel() for p in self.policy_dit.parameters()),
+            "ego_planner": sum(p.numel() for p in self.ego_planner.parameters()) if self.ego_planner is not None else 0,
             "heads": sum(p.numel() for p in self.heads.parameters()),
             "total": sum(p.numel() for p in self.parameters()),
             "trainable_total": sum(p.numel() for p in self.parameters() if p.requires_grad),

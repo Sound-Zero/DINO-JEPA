@@ -52,6 +52,18 @@ Each task runs 3 independent seeds × 50 episodes = 150 blind episodes (`ep_seed
 | Microwave /B | 4 | 30.7 ± 6.4% | 37.3 ± 2.3% | 24 | 14 | **+6.7 pp** | [JSON](media/dexjoco/rand_full/bimanual_microwave_cook_v62_official_3x50.json) |
 | **11-Task Mean** | — | **41.4%** | **39.8%** | **185** | **212** | **-1.6 pp** | [Leaderboard](media/dexjoco/LEADERBOARD.md) |
 
+### DexJoCo v1.1 `v6.3` Bimanual Canary Paired Evaluation (`rand_full`, Official 3×50)
+
+Matched 3×50 blind paired runs evaluating `v6.3_step1` (`+0.74 M`, 3-scale slow-decay causal `ego` memory + bimanual `ego_dropout=0.05`) and `v6.3` (`+16.93 M`, 4-layer 1-NFE Rolling Ego Planner on frozen `DINOv2-S/14 blk11` `4×4` grids), with `VelSens == 0.000000` verified on every checkpoint:
+
+| Task (`rand_full`) | Version | Stride | Policy (`M=4`) | JEPA-MPC (`K=16`) | MPC only (Rescued) | Policy only (Regressed) | MPC gain | Official JSON |
+|:---|:---|---:|---:|---:|---:|---:|---:|:---|
+| Microwave /B | `v6.3_step1` | 4 | 36.0 ± 7.2% | **47.3 ± 11.0%** | **37** | 20 | **+11.3 pp** | [JSON](media/dexjoco/rand_full/v63/bimanual_microwave_cook_v63_step1_official_3x50.json) |
+| Microwave /B | `v6.3` | 4 | **39.3 ± 11.4%** | 41.3 ± 7.0% | 19 | 16 | **+2.0 pp** | [JSON](media/dexjoco/rand_full/v63/bimanual_microwave_cook_v63_official_3x50.json) |
+| Hanoi /B | `v6.3_step1` | 4 | 0.7 ± 1.2% | 1.3 ± 2.3% | 1 | 0 | +0.7 pp | [JSON](media/dexjoco/rand_full/v63/bimanual_hanoi_v63_step1_official_3x50.json) |
+| Hanoi /B | `v6.3` | 4 | **4.0 ± 2.0%** | **5.3 ± 1.2%** | **6** | 4 | **+1.3 pp** | [JSON](media/dexjoco/rand_full/v63/bimanual_hanoi_v63_official_3x50.json) |
+| Unlock iPad /B | `v6.3` | 2 | **52.0 ± 2.0%** | 44.7 ± 2.3% | 10 | 21 | -7.3 pp | [JSON](media/dexjoco/rand_full/v63/bimanual_unlock_ipad_v63_official_3x50.json) |
+
 ## Local task protocols and metric definitions
 
 - **DexJoCo v1.1 (`MuJoCo 3.4.0`, `arXiv:2605.16257`, `rand_full`)**: Unmodified official single-arm (`V=2`: `ego`, `wrist`) and bimanual (`V=3`: `ego`, `wrist_left`, `wrist_right`) environments rendered at `640×640` (`offsamples=0`, `action_format="quaternion"`), trained strictly on the official 100 demos/task (`90` train / `10` val episodes) with static proprioception only (`VelSens == 0.000000` verified across all 11 tasks) and evaluated on 3 seeds × 50 episodes = 150 blind episodes per task (`0..49`, `1000..1049`, `2000..2049`; all dev selection strictly on disjoint seeds `9000..9009`). See [dexjoco/README.md](../dexjoco/README.md) and [LEADERBOARD.md](media/dexjoco/LEADERBOARD.md).

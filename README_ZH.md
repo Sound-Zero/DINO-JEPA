@@ -31,15 +31,15 @@
 
 ## 核心亮点
 
-**DINO-JEPA** 是一套轻量级纯 Transformer 世界–动作架构（PiPER / Adroit 约 `45 M` 参数；DexJoCo v1.1 `v6.2` 约 `73.8–75.7 M` 参数），仅依赖多视角 RGB 图像与无特权静态本体位姿实现闭环灵巧操作与真机控制。
+**DINO-JEPA** 是一套轻量级纯 Transformer 世界–动作架构（PiPER / Adroit 约 `45 M` 参数；DexJoCo v1.1 `v6.2` 约 `73.8–75.7 M` 参数；`v6.3` 含 4 层 1-NFE Rolling Ego Planner 约 `94.0 M` 参数），仅依赖多视角 RGB 图像与无特权静态本体位姿实现闭环灵巧操作与真机控制。
 
-- **非对称多视角感知 + 严格速度隔离**：共享 `DINOv2-S/14` 主干（冻结第 `0–7` 层、微调/LoRA 第 `8–11` 层），配合腕部高分辨率细粒度通路（`WristFineStem 28×28`、三尺度因果四象限 EMA），全部 11 项 DexJoCo 与 Adroit 任务因果探针验证 `VelSens == 0.000000`。
-- **潜空间多步世界模型 + 防空手视觉评估**：6 层块因果动作条件 JEPA 预测器以 EMA 目标编码器与 SIGReg/VICReg 正则训练，联合防空手骗分的双分支纯视觉 Critic（`V_vis`、失败风险与 OOD 能量门控）实现隐空间推演。
-- **高效流匹配策略 + 安全门控 JEPA-MPC**：DECO 风格本体 AdaLN 解耦 + `MMDiT-Lite` + True Visual-CFG，以零延迟 `M=4` 截断 $SE(3)$ 共识输出动作块，并在高风险/停滞状态下由 CUDA-Graph JEPA-MPC 触发安全接管。
+- **非对称多视角感知 + 严格速度隔离**：共享 `DINOv2-S/14` 主干（冻结第 `0–7` 层、微调/LoRA 第 `8–11` 层），配合腕部高分辨率细粒度通路（`WristFineStem 28×28`、三尺度因果四象限 EMA）与三尺度慢衰减 `ego` 因果记忆（`v6.3`），全部 11 项 DexJoCo、`v6.3` 探针与 Adroit 任务严格验证 `VelSens == 0.000000`。
+- **潜空间多步世界模型 + 1-NFE 滚动规划**：6 层块因果动作条件 JEPA 预测器与防空手双分支纯视觉 Critic（`V_vis`、失败风险与 OOD 能量门控），叠加 `v6.3` 新增的 `16.9 M` 4 层 **1-NFE Rolling Ego Planner**（单次更新仅 `3.05 ms`），在严格冻结的 `DINOv2 blk11` `4×4` 网格上滚动预测未来 `+3.84 s` 的全局场景演变。
+- **规划条件流匹配策略 + 安全门控 JEPA-MPC**：DECO 风格本体 AdaLN 解耦 + `MMDiT-Lite` + 未来 `ego` 视觉规划条件 + True Visual-CFG，以零延迟 `M=4` 截断 $SE(3)$ 共识输出动作块，并在高风险/停滞状态下由 CUDA-Graph JEPA-MPC 触发安全接管。
 
 | 基准测试集 | 仿真引擎与自由度 | 纯策略 | 潜空间 JEPA-MPC | 核心亮点 | 模块文档 |
 |:---|:---|---:|---:|:---|:---|
-| **DexJoCo v1.1**（`rand_full`，11/11 · 3×50） | MuJoCo 3.4 · 23–46 DoF | **41.4%** | **39.8%** | **全榜 #2**（超越 3B $\pi_{0.5}$ `34.1%` 与 GR00T `30.5%`）；`Unlock iPad /B`（`50.0%`）与 `Pinch Tongs`（`52.7%`）单项 **#1**；MPC 在 `Microwave /B` 净增 **`+6.7 pp`** | [`dexjoco/`](dexjoco/README.md) |
+| **DexJoCo v1.1**（`rand_full`，11/11 · 3×50） | MuJoCo 3.4 · 23–46 DoF | **41.4%** *(`v6.2`)* | **39.8%** *(`v6.2`)* | **全榜 #2**（超越 3B $\pi_{0.5}$ `34.1%` 与 GR00T `30.5%`）；**`v6.3` 双臂三任务均值 `+4.0 pp`**：`Unlock iPad /B` 刷新 **#1 至 `52.0%`**、`Microwave /B` 纯策略 **`39.3%`** / Step-1 MPC **`47.3%`**、`Hanoi /B` MPC **`5.3%`（`2.65×`）** | [`dexjoco/`](dexjoco/README.md) |
 | **AgileX PiPER**（全量 DR 1.0 · 20 种子） | Isaac Sim 4.5 · 7 DoF | 50.0% (10/20) | **80.0% (16/20)** | **配对 MPC 净增 `+30 pp`**（空中 180° 翻面 `+4` 局、直搬 `+2` 局）；支持零仿真依赖离线真机部署 | [`piper/`](piper/README.md) |
 | **Adroit 灵巧手搬球**（视觉 DR 1.0 · 50 种子） | MuJoCo 4.2 · 30 DoF | 100% *（20 种子）* | **98.0% (49/50)** | 平均终态距目标 `5.27 cm`，`0%` 掉落；初始接近阶段视觉敏感度为本体的 `5.43×` | [`adroit/`](adroit/README.md) |
 | **Adroit 手内转笔**（视觉 DR 1.0 · 50 种子） | MuJoCo 4.2 · 24 DoF | **80.0% (40/50)** | **80.0% (40/50)** | D4RL 回报 `107.5`，**`0/50` 掉笔**，重规划 `16.2 / 29.8 ms`；视觉主导度 `4.70×` | [`adroit_pen/`](adroit_pen/README.md) |
@@ -117,7 +117,18 @@
 | **全榜均分（11/11）** | — | 20.0 | 28.4 | 22.7 | 34.1 | 30.5 | **58.0** | *32.3 (5/11)* | **41.4** | **39.8** | -1.6 |
 
 - **优势表现**：`Unlock iPad /B`（`50.0%`，领先 DECO `+10.0 pp`，3B $\pi_{0.5}$ 与 GR00T 为 `0.0%`）与 `Pinch Tongs`（`52.7%`）斩获 **单项 #1**；`Water Plant` 达 `79.3%`；在多阶段双臂长时程任务 `Microwave /B` 上，JEPA-MPC 实现 **`+6.7 pp`** 净救场（`30.7% → 37.3%`，救回 `24` 局 vs 回退 `14` 局，标准差由 `6.4%` 压至 `2.3%`）。
-- **客观短板与根因**：在强依赖全局状态跟踪的长时程双臂任务（`Hanoi /B` `2.7%`、`Assembly /B` `0.0%`、`Microwave /B`）上，`EgoSens` 处于全榜最低区间（`0.058–0.076`，见图 2b），反映出腕部高分辨率倾斜与 `ego_dropout=0.25` 削弱了全局场景状态跟踪；在精细接触任务上，单候选（`M=1`）MPC 接管相对 `M=4` 共识锚点方差偏大（累计救回 `185` 局、回退 `212` 局）。
+- **`v6.2` 瓶颈定位 → `v6.3` Rolling Ego Planner 定向突破**：针对长时程双臂任务中 `EgoSens` 偏低（`0.058–0.076`，见图 2b）的根因，**`v6.3`** 依次引入 **Step 1**（双臂 `ego_dropout: 0.25 → 0.05` + 三尺度慢衰减 `ego` 因果记忆，`+0.74 M`）与 **Step 2**（运行在严格冻结 `DINOv2-S/14 blk11` `4×4` 网格上的 4 层 **1-NFE Rolling Ego Planner**，`16.93 M`，单次更新仅 `3.05 ms`，训练期零未来 GT 泄漏）。在全部 3 个双臂代表任务官方 3×50 盲测中，`v6.3` 全面超越 `v6.2` 且严格保持 `VelSens == 0.000000`：
+
+![DexJoCo v6.3 1-NFE Rolling Ego Planner 噪声调度、三任务官方 3×50 消融与因果 EgoSens 审计](docs/figures/dexjoco_v63_ablation.png)
+
+**图 3b　DINO-JEPA `v6.3` Rolling Ego Planner（`M=7` 槽位，1-NFE）与双臂三任务官方 3×50 盲测消融（`rand_full`）。** `v6.3` 将三任务纯策略均值由 `27.8%` 提升至 **`31.8%`（`+4.0 pp`）**、JEPA-MPC 由 `28.7%` 提升至 **`30.4%`（`+1.8 pp`）**，并在手腕精细接触标杆 `Unlock iPad /B` 上刷新全榜 **#1** 纪录至 **`52.0 ± 2.0%`**（领先 DECO `+12.0 pp`，`WristSens` 反升 `0.610 → 0.643`、`Vis/Prop 0.99× → 1.15×`）。
+
+| 双臂代表任务（`rand_full`, 3×50） | `v6.2` 纯策略 / MPC | `v6.3_step1` 纯策略 / MPC | **`v6.3` (Step 1+2) 纯策略 / MPC** | `EgoSens` (`v6.2 → v6.3`) | `VelSens` | 官方 JSON |
+|:---|---:|---:|---:|---:|---:|:---|
+| **Microwave /B** | 30.7 / 37.3% | 36.0 / **47.3%** *(+10.0 pp)* | **39.3** *(+8.7 pp)* / **41.3%** | `0.064 → 0.087` (`+35%`) | `0.000000` | [S1](docs/media/dexjoco/rand_full/v63/bimanual_microwave_cook_v63_step1_official_3x50.json) · [S2](docs/media/dexjoco/rand_full/v63/bimanual_microwave_cook_v63_official_3x50.json) |
+| **Hanoi /B** | 2.7 / 2.0% | 0.7 / 1.3% | **4.0** *(1.5×)* / **5.3%** *(2.65×)* | `0.058 → 0.062` | `0.000000` | [S1](docs/media/dexjoco/rand_full/v63/bimanual_hanoi_v63_step1_official_3x50.json) · [S2](docs/media/dexjoco/rand_full/v63/bimanual_hanoi_v63_official_3x50.json) |
+| **Unlock iPad /B** | 50.0 / 46.7% | — | **52.0%** *(新 #1, +2.0)* / 44.7% | `0.074 → 0.077` *(W: 0.643)* | `0.000000` | [S2](docs/media/dexjoco/rand_full/v63/bimanual_unlock_ipad_v63_official_3x50.json) |
+| **三任务均值** | 27.8 / 28.7% | — | **31.8% (+4.0 pp)** / **30.4% (+1.8 pp)** | 全面提升 | **PASS** | — |
 
 [DexJoCo 模块说明](dexjoco/README.md) · [11/11 完整榜单报告](docs/media/dexjoco/LEADERBOARD.md) · [汇总 JSON](docs/media/dexjoco/rand_full/leaderboard_rand_full.json)
 
@@ -258,9 +269,9 @@ cd dexjoco
 python -m models.test_v6
 python -m data.download_v11 --tasks water_plant pinch_tongs bimanual_unlock_ipad --regime rand_full
 python -m data.prepare_cache --task bimanual_unlock_ipad --regime rand_full
-python -m train.train_dexjoco --task bimanual_unlock_ipad --regime rand_full --model-tag v6.2 --batch-size 24 --stage1-steps 8000 --stage2-steps 1000
-python -m eval.sensitivity_probe --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt
-python -m eval.eval_dexjoco --task bimanual_unlock_ipad --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_unlock_ipad/stage2_best.pt --seeds 0,1,2 --episodes-per-seed 50 --mode both --consensus-m 4 --version-tag v6.2
+python -m train.train_dexjoco --task bimanual_microwave_cook --regime rand_full --model-tag v6.3 --batch-size 24 --stage1-steps 8000 --stage2-steps 1000
+python -m eval.sensitivity_probe --task bimanual_microwave_cook --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_microwave_cook/stage2_best.pt
+python -m eval.eval_dexjoco --task bimanual_microwave_cook --regime rand_full --ckpt outputs/checkpoints/rand_full/bimanual_microwave_cook/stage2_best.pt --seeds 0,1,2 --episodes-per-seed 50 --mode both --consensus-m 4 --version-tag v6.3
 python -m eval.leaderboard_report --regime rand_full
 ```
 

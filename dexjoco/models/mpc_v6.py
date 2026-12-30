@@ -97,6 +97,12 @@ class DexJoCoJEPAMPC:
         self.quadrant_mem_gammas: Tuple[float, ...] = tuple(
             float(g) for g in getattr(self.model.cfg, "quadrant_mem_gammas", (0.960, 0.990, 0.997))
         )
+        # v6.3 Step 1 & Step 2 feature flags
+        self.use_ego_mem = bool(getattr(self.model.cfg, "use_ego_mem", False))
+        self.ego_mem_gammas: Tuple[float, ...] = tuple(
+            float(g) for g in getattr(self.model.cfg, "ego_mem_gammas", (0.9867, 0.9960, 0.9987))
+        )
+        self.use_rolling_ego_planner = bool(getattr(self.model.cfg, "use_rolling_ego_planner", False))
 
         self.mpc_horizons: Tuple[int, ...] = tuple(int(h) for h in self.cfg.mpc_horizons)
         hw = torch.tensor(list(self.cfg.horizon_weights), device=self.device, dtype=torch.float32)
@@ -201,8 +207,12 @@ class DexJoCoJEPAMPC:
         # Episode state (strided ring buffer + online PRE-mixer z_mem + 3-scale causal quadrant wrist memory!)
         self.ring_jepa: deque[torch.Tensor] = deque(maxlen=self.ring_len)
         self.ring_pol: deque[torch.Tensor] = deque(maxlen=self.ring_len)
+        self.ring_ego_b11: deque[torch.Tensor] = deque(maxlen=self.ring_len)
         self.z_mem: Optional[torch.Tensor] = None
         self.wrist_mem_q: Optional[torch.Tensor] = None
+        self.ego_mem_q: Optional[torch.Tensor] = None
+        self.rolling_ego_plan: Optional[torch.Tensor] = None
+        self._planner_gen: Optional[torch.Generator] = None
         self.last_fine_wrist_t: Optional[torch.Tensor] = None
         self.last_heads: Optional[Dict[str, torch.Tensor]] = None
         self.last_static_prop_t: Optional[torch.Tensor] = None
@@ -246,8 +256,11 @@ class DexJoCoJEPAMPC:
     def reset(self, seed: Optional[int] = None) -> None:
         self.ring_jepa.clear()
         self.ring_pol.clear()
+        self.ring_ego_b11.clear()
         self.z_mem = None
         self.wrist_mem_q = None
+        self.ego_mem_q = None
+        self.rolling_ego_plan = None
         self.last_fine_wrist_t = None
         self.last_heads = None
         self.last_static_prop_t = None
@@ -256,8 +269,10 @@ class DexJoCoJEPAMPC:
         # Dedicated anchor RNG guarantees 100% bit-identical anchor (M=1 or M=4!) between policy_only & jepa_mpc!
         if seed is not None:
             self._anchor_gen = torch.Generator(device=self.device).manual_seed(int(seed) + 104729)
+            self._planner_gen = torch.Generator(device=self.device).manual_seed(int(seed) + 209713)
         else:
             self._anchor_gen = None
+            self._planner_gen = None
         if self.anchor_mode in ("shell_ou", "shell_iid"):
             self._ou_eps = torch.randn(
                 self._anchor_eps0_batch.shape, device=self.device, dtype=torch.float32, generator=self._anchor_gen
@@ -422,6 +437,8 @@ class DexJoCoJEPAMPC:
             z_vis_mean = self.model.summarize_episodic_mem(z_vis)
             fine_w = enc["fine_wrist_grid"]        # (1, V_w, 16, 16, 384)
             quad_w = enc["wrist_quadrants"]        # (1, V_w, 4, 384) fp32
+            quad_e = enc["ego_quadrants"]          # (1, 4, 384) fp32
+            ego_b11 = enc.get("ego_blk11_4x4", quad_e)  # (1, 16, 384) fp32 when planner enabled
             heads_pack = {
                 "vis_pooled": h_out["vis_pooled"],
                 "wrist_pooled": w_pool,
@@ -429,6 +446,8 @@ class DexJoCoJEPAMPC:
                 "Fail_vis": h_out["Fail_vis"],
                 "E_OOD": e_ood,
                 "goal_sim": g_sim,
+                "ego_quad": quad_e,
+                "ego_b11": ego_b11,
             }
             return z_vis_mean, enc["Z_jepa"], enc["Z_pol"], fine_w, quad_w, heads_pack
 
@@ -507,15 +526,22 @@ class DexJoCoJEPAMPC:
 
         with torch.no_grad():
             z_vis_mean, Z_jepa_t, Z_pol_t, fine_w_t, quad_w_t, cur_h = self._run_observe_gpu(imgs_t, prop_t)
+            quad_e_t = cur_h["ego_quad"]
+            ego_b11_t = cur_h["ego_b11"]
             if len(self.ring_pol) == 0:
                 for _ in range(self.ring_len):
                     self.ring_jepa.append(Z_jepa_t)
                     self.ring_pol.append(Z_pol_t)
+                    if self.use_rolling_ego_planner:
+                        self.ring_ego_b11.append(ego_b11_t)
                 self.z_mem = z_vis_mean.float().clone()
                 self.wrist_mem_q = quad_w_t.float().unsqueeze(1).expand(1, 3, -1, -1, -1).clone()
+                self.ego_mem_q = quad_e_t.float().unsqueeze(1).expand(1, 3, -1, -1).clone()
             else:
                 self.ring_jepa.append(Z_jepa_t)
                 self.ring_pol.append(Z_pol_t)
+                if self.use_rolling_ego_planner:
+                    self.ring_ego_b11.append(ego_b11_t)
                 if self.z_mem is None:
                     self.z_mem = z_vis_mean.float().clone()
                 else:
@@ -529,6 +555,14 @@ class DexJoCoJEPAMPC:
                     q_cur = quad_w_t.float()
                     for si, g_val in enumerate(self.quadrant_mem_gammas[:3]):
                         self.wrist_mem_q[:, si].mul_(g_val).add_(q_cur, alpha=(1.0 - g_val))
+
+                # v6.3 Step 1: Exact 3-scale slow-decay causal ego EMA (`1.5s / 5s / 15s`, `0.005 ms`!)
+                if self.ego_mem_q is None:
+                    self.ego_mem_q = quad_e_t.float().unsqueeze(1).expand(1, 3, -1, -1).clone()
+                else:
+                    qe_cur = quad_e_t.float()
+                    for si, g_val in enumerate(self.ego_mem_gammas[:3]):
+                        self.ego_mem_q[:, si].mul_(g_val).add_(qe_cur, alpha=(1.0 - g_val))
 
             self.last_fine_wrist_t = fine_w_t
             self.last_heads = cur_h
@@ -599,23 +633,29 @@ class DexJoCoJEPAMPC:
         z_mem: torch.Tensor,
         fine_wrist_t: torch.Tensor,
         wrist_mem_q: torch.Tensor,
+        ego_mem_q: torch.Tensor,
+        ego_plan_tokens: torch.Tensor,
         eps_anchor_batch: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Bit-exact `B=M` anchor consensus ODE matching candidate `0` of `_run_mpc_rollout_gpu` (`0.00e+00` diff!)."""
+        """Bit-exact `B=M` anchor consensus matching candidate `0` of `_run_mpc_rollout_gpu` (`0.00e+00` diff!)."""
         amp_dtype = torch.bfloat16 if self.device.type == "cuda" else torch.float32
         fw_pass = self.use_fine_wrist_kv
         qm_pass = self.use_quadrant_wrist_mem
+        em_pass = self.use_ego_mem
+        ep_pass = self.use_rolling_ego_planner
         w_cfg = self.visual_cfg_scale
         p_att = self.proprio_attenuate_alpha
         k_keep = self.consensus_keep_k
 
-        def _pol_body(z_pol, pr, zm, fw, qm, eps_m):
+        def _pol_body(z_pol, pr, zm, fw, qm, em, ep, eps_m):
             global_cond, cached_kvs, compact_w = self.model.policy_dit.precompute_context_kvs(
                 z_pol,
                 pr,
                 z_mem=zm,
                 fine_wrist_grid_t=(fw if fw_pass else None),
                 wrist_mem_q=(qm if qm_pass else None),
+                ego_mem_q=(em if em_pass else None),
+                ego_plan_tokens=(ep if ep_pass else None),
                 visual_cfg_scale=w_cfg,
                 proprio_attenuate_alpha=p_att,
                 return_compact_wrist=True,
@@ -655,6 +695,9 @@ class DexJoCoJEPAMPC:
                 k_keep,
                 fw_pass,
                 qm_pass,
+                em_pass,
+                ep_pass,
+                tuple(ego_plan_tokens.shape),
             )
             st = self._pol_graph_state
             if st is None or st["key"] != key:
@@ -664,19 +707,20 @@ class DexJoCoJEPAMPC:
                 s_z_mem = z_mem.clone()
                 s_fw = fine_wrist_t.clone()
                 s_qm = wrist_mem_q.clone()
+                s_em = ego_mem_q.clone()
+                s_ep = ego_plan_tokens.clone()
                 s_eps = eps_anchor_batch.clone()
                 stream = torch.cuda.Stream(device=self.device)
                 stream.wait_stream(torch.cuda.current_stream(self.device))
                 with torch.cuda.stream(stream), torch.amp.autocast(device_type="cuda", dtype=amp_dtype):
                     for _ in range(3):
-                        _pol_body(s_z_pol, s_prop, s_z_mem, s_fw, s_qm, s_eps)
+                        _pol_body(s_z_pol, s_prop, s_z_mem, s_fw, s_qm, s_em, s_ep, s_eps)
                 torch.cuda.current_stream(self.device).wait_stream(stream)
                 graph = torch.cuda.CUDAGraph()
                 with torch.cuda.graph(graph, pool=self._graph_pool), torch.amp.autocast(
                     device_type="cuda", dtype=amp_dtype
                 ):
-                    out_am, out_cons, out_keep = _pol_body(s_z_pol, s_prop, s_z_mem, s_fw, s_qm, s_eps)
-                # CRITICAL: Retain explicit Python references to ALL static inputs including `s_eps`!
+                    out_am, out_cons, out_keep = _pol_body(s_z_pol, s_prop, s_z_mem, s_fw, s_qm, s_em, s_ep, s_eps)
                 st = {
                     "key": key,
                     "graph": graph,
@@ -685,6 +729,8 @@ class DexJoCoJEPAMPC:
                     "s_z_mem": s_z_mem,
                     "s_fw": s_fw,
                     "s_qm": s_qm,
+                    "s_em": s_em,
+                    "s_ep": s_ep,
                     "s_eps": s_eps,
                     "out_am": out_am,
                     "out_cons": out_cons,
@@ -697,12 +743,14 @@ class DexJoCoJEPAMPC:
             st["s_z_mem"].copy_(z_mem)
             st["s_fw"].copy_(fine_wrist_t)
             st["s_qm"].copy_(wrist_mem_q)
+            st["s_em"].copy_(ego_mem_q)
+            st["s_ep"].copy_(ego_plan_tokens)
             st["s_eps"].copy_(eps_anchor_batch)
             st["graph"].replay()
             return st["out_am"].clone(), st["out_cons"].clone(), st["out_keep"].clone()
 
         with torch.amp.autocast(device_type=self.device.type, dtype=amp_dtype):
-            return _pol_body(Z_pol_ctx, prop_t, z_mem, fine_wrist_t, wrist_mem_q, eps_anchor_batch)
+            return _pol_body(Z_pol_ctx, prop_t, z_mem, fine_wrist_t, wrist_mem_q, ego_mem_q, ego_plan_tokens, eps_anchor_batch)
 
     def _run_mpc_rollout_gpu(
         self,
@@ -712,6 +760,8 @@ class DexJoCoJEPAMPC:
         z_mem: torch.Tensor,
         fine_wrist_t: torch.Tensor,
         wrist_mem_q: torch.Tensor,
+        ego_mem_q: torch.Tensor,
+        ego_plan_tokens: torch.Tensor,
         cur_vis_pool: torch.Tensor,
         cur_wrist_pool: torch.Tensor,
         eps_anchor_batch: torch.Tensor,
@@ -732,18 +782,22 @@ class DexJoCoJEPAMPC:
         amp_dtype = torch.bfloat16 if self.device.type == "cuda" else torch.float32
         fw_pass = self.use_fine_wrist_kv
         qm_pass = self.use_quadrant_wrist_mem
+        em_pass = self.use_ego_mem
+        ep_pass = self.use_rolling_ego_planner
         w_cfg = self.visual_cfg_scale
         p_att = self.proprio_attenuate_alpha
         k_keep = self.consensus_keep_k
 
         # Strictly single-stream execution inside CUDA Graph (Windows WDDM safe + exact 0.00e+00 parity!)
-        def _body(z_pol, z_jepa, pr, zm, fw, qm, cur_vp, cur_wp, eps_m, sd_exp, sn):
+        def _body(z_pol, z_jepa, pr, zm, fw, qm, em, ep, cur_vp, cur_wp, eps_m, sd_exp, sn):
             global_cond, cached_kvs, compact_w = self.model.policy_dit.precompute_context_kvs(
                 z_pol,
                 pr,
                 z_mem=zm,
                 fine_wrist_grid_t=(fw if fw_pass else None),
                 wrist_mem_q=(qm if qm_pass else None),
+                ego_mem_q=(em if em_pass else None),
+                ego_plan_tokens=(ep if ep_pass else None),
                 visual_cfg_scale=w_cfg,
                 proprio_attenuate_alpha=p_att,
                 return_compact_wrist=True,
@@ -830,6 +884,8 @@ class DexJoCoJEPAMPC:
                 k_keep,
                 fw_pass,
                 qm_pass,
+                em_pass,
+                ep_pass,
             )
             st = self._mpc_graph_state
             if st is None or st["key"] != key:
@@ -840,6 +896,8 @@ class DexJoCoJEPAMPC:
                 s_z_mem = z_mem.clone()
                 s_fw = fine_wrist_t.clone()
                 s_qm = wrist_mem_q.clone()
+                s_em = ego_mem_q.clone()
+                s_ep = ego_plan_tokens.clone()
                 s_cur_vp = cur_vis_pool.clone()
                 s_cur_wp = cur_wrist_pool.clone()
                 s_eps0 = eps_anchor_batch.clone()
@@ -850,16 +908,15 @@ class DexJoCoJEPAMPC:
                 stream.wait_stream(torch.cuda.current_stream(self.device))
                 with torch.cuda.stream(stream), torch.amp.autocast(device_type="cuda", dtype=amp_dtype):
                     for _ in range(3):
-                        _body(s_z_pol, s_z_jepa, s_prop, s_z_mem, s_fw, s_qm, s_cur_vp, s_cur_wp, s_eps0, s_sd_exp, s_sn)
+                        _body(s_z_pol, s_z_jepa, s_prop, s_z_mem, s_fw, s_qm, s_em, s_ep, s_cur_vp, s_cur_wp, s_eps0, s_sd_exp, s_sn)
                 torch.cuda.current_stream(self.device).wait_stream(stream)
                 graph = torch.cuda.CUDAGraph()
                 with torch.cuda.graph(graph, pool=self._graph_pool), torch.amp.autocast(
                     device_type="cuda", dtype=amp_dtype
                 ):
                     out_a, out_am, out_keep, out_v, out_dv, out_fail, out_goal, out_ood = _body(
-                        s_z_pol, s_z_jepa, s_prop, s_z_mem, s_fw, s_qm, s_cur_vp, s_cur_wp, s_eps0, s_sd_exp, s_sn
+                        s_z_pol, s_z_jepa, s_prop, s_z_mem, s_fw, s_qm, s_em, s_ep, s_cur_vp, s_cur_wp, s_eps0, s_sd_exp, s_sn
                     )
-                # CRITICAL: Retain explicit Python reference to ALL captured inputs including `s_eps0`!
                 st = {
                     "key": key,
                     "graph": graph,
@@ -869,6 +926,8 @@ class DexJoCoJEPAMPC:
                     "s_z_mem": s_z_mem,
                     "s_fw": s_fw,
                     "s_qm": s_qm,
+                    "s_em": s_em,
+                    "s_ep": s_ep,
                     "s_cur_vp": s_cur_vp,
                     "s_cur_wp": s_cur_wp,
                     "s_eps0": s_eps0,
@@ -891,6 +950,8 @@ class DexJoCoJEPAMPC:
             st["s_z_mem"].copy_(z_mem)
             st["s_fw"].copy_(fine_wrist_t)
             st["s_qm"].copy_(wrist_mem_q)
+            st["s_em"].copy_(ego_mem_q)
+            st["s_ep"].copy_(ego_plan_tokens)
             st["s_cur_vp"].copy_(cur_vis_pool)
             st["s_cur_wp"].copy_(cur_wrist_pool)
             st["s_eps0"].copy_(eps_anchor_batch)
@@ -916,6 +977,8 @@ class DexJoCoJEPAMPC:
                 z_mem,
                 fine_wrist_t,
                 wrist_mem_q,
+                ego_mem_q,
+                ego_plan_tokens,
                 cur_vis_pool,
                 cur_wrist_pool,
                 eps_anchor_batch,
@@ -1102,11 +1165,41 @@ class DexJoCoJEPAMPC:
             z_mem = self.z_mem
             fine_w = self.last_fine_wrist_t
             quad_m = self.wrist_mem_q
+            assert self.ego_mem_q is not None
+            ego_m = self.ego_mem_q
+
+            # v6.3 Step 2: 1-NFE Rolling Ego Planner update (bit-identical between policy_only & jepa_mpc!)
+            if self.use_rolling_ego_planner and getattr(self.model, "ego_planner", None) is not None:
+                planner = self.model.ego_planner
+                n_eb = len(self.ring_ego_b11)
+                eb_list = list(self.ring_ego_b11)
+                eb_idxs = [max(0, min(n_eb - 1, (n_eb - 1) + off)) for off in self.context_offsets]
+                ego_ctx_b11 = torch.stack([eb_list[i] for i in eb_idxs], dim=1)  # (1, 4, 16, 384)
+                p_shape = (1, planner.num_slots, planner.num_spatial, planner.vit_dim)
+                if self._planner_gen is not None:
+                    p_noise = torch.randn(p_shape, generator=self._planner_gen, device=self.device, dtype=torch.float32)
+                else:
+                    p_noise = torch.randn(p_shape, device=self.device, dtype=torch.float32)
+                amp_dtype = torch.bfloat16 if self.device.type == "cuda" else torch.float32
+                with torch.amp.autocast(device_type=self.device.type, dtype=amp_dtype):
+                    self.rolling_ego_plan = planner.rolling_step_1nfe(
+                        self.rolling_ego_plan,
+                        stride=int(self.cfg.exec_stride),
+                        ego_ctx_4x4=ego_ctx_b11,
+                        ego_mem_q=(ego_m if self.use_ego_mem else None),
+                        static_prop_t=prop_t,
+                        noise=p_noise,
+                        cold_start_steps=4,
+                    )
+                ego_plan_t = self.rolling_ego_plan
+            else:
+                ego_plan_t = ego_m.new_zeros((1, 1, 1, 1))
+
             eps_anchor_batch = self._get_current_anchor_eps_batch()  # (M, 32, D_act) on N(0, I) shell!
 
             if self.cfg.policy_only or int(self.cfg.num_candidates) <= 1:
                 a_anchor_m, a_cons_norm, keep_idx = self._run_policy_only_gpu(
-                    Z_pol_ctx, prop_t, z_mem, fine_w, quad_m, eps_anchor_batch
+                    Z_pol_ctx, prop_t, z_mem, fine_w, quad_m, ego_m, ego_plan_t, eps_anchor_batch
                 )
                 self._last_anchor_chunk_norm = a_cons_norm.detach().clone()
 
@@ -1168,6 +1261,8 @@ class DexJoCoJEPAMPC:
                 z_mem,
                 fine_w,
                 quad_m,
+                ego_m,
+                ego_plan_t,
                 self.last_heads["vis_pooled"],
                 self.last_heads["wrist_pooled"],
                 eps_anchor_batch,

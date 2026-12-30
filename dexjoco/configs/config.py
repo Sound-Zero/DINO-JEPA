@@ -188,6 +188,23 @@ class DexJoCoModelConfig:
     decouple_policy_prop_kv: bool = True # DECO Table 7: proprio strictly via AdaLN, ZERO proprio tokens in KV!
     use_grad_checkpoint: bool = True     # Token-aware high thresholds (DINO M>640, Pred B_eff*N_tok>18000)
     goal_bank_size: int = 100            # Multi-modal wrist terminal goal bank (100 expert demos)
+    # v6.3 Step 1: 3-scale slow-decay causal ego memory (1.5s / 5s / 15s at 50 Hz)
+    use_ego_mem: bool = False
+    ego_mem_gammas: Tuple[float, ...] = (0.9867, 0.9960, 0.9987)
+    ego_mem_noise_std: float = 0.05
+    ego_mem_drop_prob: float = 0.10
+    # v6.3 Step 2: 4L Rolling Ego Planner on frozen DINOv2 blk11 4x4 ego grids -> Plan-Conditioned Wrist Flow-IDM
+    use_rolling_ego_planner: bool = False
+    ego_plan_grid: int = 4
+    ego_plan_near_horizons: Tuple[int, ...] = (4, 8, 16, 32)
+    ego_plan_far_horizons: Tuple[int, ...] = (64, 128, 192)
+    ego_plan_dim: int = 384
+    ego_plan_depth: int = 4
+    ego_plan_heads: int = 6
+    ego_plan_dropout: float = 0.10
+    ego_plan_tau_start: Tuple[float, ...] = (0.65, 0.45, 0.30, 0.18, 0.09, 0.03, 0.00)
+    ego_plan_tau_end: Tuple[float, ...] = (1.00, 0.72, 0.50, 0.34, 0.20, 0.10, 0.04)
+    ego_plan_drop_prob: float = 0.15
 
     @property
     def num_arms(self) -> int:
@@ -317,5 +334,6 @@ class DexJoCoTrainConfig:
             "dv_delta": 0.30,
             "fail_aux": 0.35,
             "idm": 0.25,
+            "ego_plan": 1.00,
         }
     )

@@ -108,6 +108,7 @@ class LoRALinear(nn.Module):
         self.lora_B = nn.Linear(self.r, self.out_features, bias=False)
         nn.init.kaiming_uniform_(self.lora_A.weight, a=math.sqrt(5))
         nn.init.zeros_(self.lora_B.weight)
+        self.bypass_lora: bool = False
 
     @property
     def weight(self) -> torch.Tensor:
@@ -119,6 +120,8 @@ class LoRALinear(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         base_out = self.base(x)
+        if self.bypass_lora:
+            return base_out
         lora_in = self.drop(x) if self.training else x
         delta = self.lora_B(self.lora_A(lora_in)) * self.scaling
         return base_out + delta.to(base_out.dtype)

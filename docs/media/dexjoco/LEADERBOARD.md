@@ -25,7 +25,25 @@ Official 3×50 evaluated tasks: **11 / 11** (Single-Arm: 6/6, Bimanual: 5/5, pri
 
 *Note: Italicized `val (k/N)` aggregate cells indicate partial task coverage (`k < N`) and are strictly excluded from full-set (`N/N`) bolding, `ΔSR`, and `vs Best Base` comparisons.*
 
-## Version Progression: DINO-JEPA `v6.1` → `v6.2` (Official 3×50)
+## Version Progression: DINO-JEPA `v6.1` → `v6.2` → `v6.3` (Official 3×50)
+
+### 1. `v6.2` → `v6.3_step1` → `v6.3` (Rolling Ego Planner — Bimanual Canary 3 / 3, Official 3×50)
+
+All `v6.3` evaluations obey the exact same unmodified official DexJoCo v1.1 `rand_full` 3×50 protocol (`V=3` cameras, zero velocity inputs `VelSens == 0.000000`, checkpoints selected strictly on disjoint dev seeds `9000..9009`):
+
+| Task (`rand_full`) | Version | Params | `EgoSens` | `WristSens` | `Vis/Prop` | `VelSens` | **Policy-Only (3×50)** | **JEPA-MPC (3×50)** | ΔSR (MPC) | Rescued / Regressed | Plan ms (Pol / MPC) | Report |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: | --- |
+| Microwave /B | `v6.2` | 75.74M | 0.064 | 0.828 | 0.66× | `0.000000` | 30.7 ± 6.4% (46/150) | 37.3 ± 2.3% (56/150) | +6.7 | 24 / 14 | 30.8 / 98.5 | [JSON](rand_full/bimanual_microwave_cook_v62_official_3x50.json) |
+| Microwave /B | `v6.3_step1` | 76.48M | **0.077** | **0.833** | 0.66× | `0.000000` | **36.0 ± 7.2%** (+5.3) | **47.3 ± 11.0%** (**+10.0**) | **+11.3** | **37 / 20** | 39.2 / 91.3 | [JSON](rand_full/v63/bimanual_microwave_cook_v63_step1_official_3x50.json) |
+| Microwave /B | **`v6.3`** | 94.04M | **0.087** | 0.822 | 0.63× | `0.000000` | **39.3 ± 11.4%** (**+8.7**) | **41.3 ± 7.0%** (+4.0) | +2.0 | 19 / 16 | 42.9 / **71.8** | [JSON](rand_full/v63/bimanual_microwave_cook_v63_official_3x50.json) |
+| Hanoi /B | `v6.2` | 75.74M | 0.058 | 0.548 | 0.89× | `0.000000` | 2.7 ± 1.2% (4/150) | 2.0 ± 2.0% (3/150) | -0.7 | 2 / 3 | — / 97.3 | [JSON](rand_full/bimanual_hanoi_v62_official_3x50.json) |
+| Hanoi /B | `v6.3_step1` | 76.48M | **0.072** | 0.499 | 0.84× | `0.000000` | 0.7 ± 1.2% (1/150) | 1.3 ± 2.3% (2/150) | +0.7 | 1 / 0 | 18.2 / 59.0 | [JSON](rand_full/v63/bimanual_hanoi_v63_step1_official_3x50.json) |
+| Hanoi /B | **`v6.3`** | 94.04M | **0.062** | 0.507 | 0.82× | `0.000000` | **4.0 ± 2.0%** (**1.5×**) | **5.3 ± 1.2%** (**2.65×**, +3.3) | **+1.3** | **6 / 4** | **18.2 / 34.1** | [JSON](rand_full/v63/bimanual_hanoi_v63_official_3x50.json) |
+| Unlock iPad /B | `v6.2` | 75.74M | 0.074 | 0.610 | 0.99× | `0.000000` | 50.0 ± 3.5% (75/150) | 46.7 ± 4.2% (70/150) | -3.3 | 11 / 16 | — / 93.8 | [JSON](rand_full/bimanual_unlock_ipad_v62_official_3x50.json) |
+| Unlock iPad /B | **`v6.3`** | 94.04M | **0.077** | **0.643** | **1.15×** | `0.000000` | **52.0 ± 2.0%** (**#1, +2.0**) | 44.7 ± 2.3% (67/150) | -7.3 | 10 / 21 | 32.9 / 74.6 | [JSON](rand_full/v63/bimanual_unlock_ipad_v63_official_3x50.json) |
+| **3-Task Canary Mean** | `v6.2` → **`v6.3`** | — | — | — | — | **PASS** | **27.8% → 31.8% (+4.0 pp)** | **28.7% → 30.4% (+1.8 pp)** | — | — | — | — |
+
+### 2. `v6.1` → `v6.2` Progression (Official 3×50)
 
 | Task | `v6.1` Policy | `v6.1` MPC | `v6.2` Policy | `v6.2` MPC | ΔPolicy (v6.2−v6.1) | ΔMPC (v6.2−v6.1) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

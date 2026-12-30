@@ -129,12 +129,20 @@ _V62_MODEL_TOGGLES: Tuple[str, ...] = (
     "use_norm_balanced_adaln",
     "use_dual_v_vis",
 )
+_V63_MODEL_TOGGLES: Tuple[str, ...] = (
+    "use_ego_mem",
+    "use_rolling_ego_planner",
+)
 
 
 def _infer_ckpt_version_tag(ckpt: Dict[str, Any], mcfg_dict: Dict[str, Any]) -> str:
     tag = str(ckpt.get("model_tag") or ckpt.get("version_tag") or "").strip()
     if tag:
         return tag
+    if bool(mcfg_dict.get("use_rolling_ego_planner", False)):
+        return "v6.3"
+    if bool(mcfg_dict.get("use_ego_mem", False)):
+        return "v6.3_step1"
     for k in _V62_MODEL_TOGGLES:
         if k in mcfg_dict and bool(mcfg_dict[k]):
             return "v6.2"
@@ -162,14 +170,23 @@ def load_dexjoco_model(
 
     # Preserve older v6.0 / v6.1 architectures cleanly when loading checkpoints lacking newer toggle fields
     init_kwargs = {k: v for k, v in mcfg_dict.items() if k in valid_fields}
-    for tup_k in ("context_offsets", "jepa_horizons", "quadrant_mem_gammas"):
+    for tup_k in (
+        "context_offsets",
+        "jepa_horizons",
+        "quadrant_mem_gammas",
+        "ego_mem_gammas",
+        "ego_plan_near_horizons",
+        "ego_plan_far_horizons",
+        "ego_plan_tau_start",
+        "ego_plan_tau_end",
+    ):
         if tup_k in init_kwargs and isinstance(init_kwargs[tup_k], list):
             init_kwargs[tup_k] = tuple(init_kwargs[tup_k])
     if mcfg_dict:
         for toggle in _V61_MODEL_TOGGLES:
             if toggle in valid_fields and toggle not in mcfg_dict:
                 init_kwargs[toggle] = False
-        for toggle in _V62_MODEL_TOGGLES:
+        for toggle in _V62_MODEL_TOGGLES + _V63_MODEL_TOGGLES:
             if toggle in valid_fields and toggle not in mcfg_dict:
                 init_kwargs[toggle] = False
         if "vis_drop_prob" in valid_fields and "vis_drop_prob" not in mcfg_dict:
